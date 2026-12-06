@@ -45,7 +45,7 @@ function simH(p,w0,pal,eiK,days,goal){const kj=4.184,H=p.h/100,lnb=Math.log(w0/H
  return{pts,reach,F0:Fc/w0*100,end:F+L}}
 function hall(){const p=P(),c=calc();if(!c||!p.w||!p.h||!p.a)return null;return simH(p,p.w,effPal(),c.kcal,1095,p.m)}
 const ms=t=>new Date(t).getTime();
-function calib(){const p=P();if(!p.h||!p.a||!p.s)return null;const L=[...D.wt].sort((a,b)=>a.t<b.t?-1:1);if(L.length<2)return{need:'registre pelo menos 2 pesagens'};
+function calib(){const p=P();if(!p.h||!p.a||!p.s)return null;const L=D.wt.filter(x=>x.w).sort((a,b)=>a.t<b.t?-1:1);if(L.length<2)return{need:'registre pelo menos 2 pesagens'};
  const first=L[0],last=L[L.length-1],rec=L.filter(x=>x!==first&&ms(x.t)>=ms(last.t)-7*864e5);
  const w1=rec.reduce((a,x)=>a+x.w,0)/rec.length,tm=rec.reduce((a,x)=>a+ms(x.t),0)/rec.length,n=(tm-ms(first.t))/864e5;
  if(n<14)return{need:'faltam ~'+Math.ceil(14-n)+' dias de acompanhamento (mínimo 14) para o ajuste'};
@@ -65,28 +65,41 @@ function hallHtml(){const h=hall();if(!h)return'';const p=P(),pt=h.pts,W=300,Hh=
  <div class="it"><span>Em 4 semanas</span><b>${at(4)}</b></div><div class="it"><span>Em 12 semanas</span><b>${at(12)}</b></div><div class="it"><span>Em 26 semanas</span><b>${at(26)}</b></div><div class="it"><span>Em 52 semanas</span><b>${at(52)}</b></div>
  <div class="it"><span>Gordura corporal estimada (equação de Jackson)</span><b>~${h.F0.toFixed(0)}%</b></div><p>${t}</p>
  <div class="warn">Modelo dinâmico de Hall et al., <i>Lancet</i> 2011 (apêndice oficial do NIH): considera que o corpo gasta menos conforme você emagrece e se adapta à dieta. <b>Simplificação minha:</b> não incluí glicogênio/água, então as 1-2 primeiras semanas na balança podem cair mais rápido que o previsto. É uma média de população, não garante o seu resultado: compare com a balança a cada 2-3 semanas.</div></div>`}
-function wtHtml(){const p=P(),L=[...D.wt].sort((a,b)=>a.t<b.t?-1:1);
- let h=`<div class="card"><h2>⚖️ Pesagem</h2><div class="mut">Digite o peso: o app grava sozinho a data e a hora do celular.</div>
- <div class="row"><div><label>Peso (kg)</label><input id="wv" type="number" step="0.1" inputmode="decimal"></div><div><label>Data/hora (auto; só p/ corrigir)</label><input type="datetime-local" id="wt"></div></div>
- <button onclick="addW()">Adicionar pesagem</button>`;
+let wPhoto='';
+function pickWp(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,360/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);wPhoto=c.toDataURL('image/jpeg',.55);$('#wpv').innerHTML='<img class="ph" src="'+wPhoto+'" style="max-height:120px">'};im.src=r.result};r.readAsDataURL(f)}
+function wtHtml(){const p=P(),A=[...D.wt].sort((a,b)=>a.t<b.t?-1:1),L=A.filter(x=>x.w),WS=A.filter(x=>x.c),PH=A.filter(x=>x.ph);
+ let h=`<div class="card"><h2>⚖️ Pesagem, cintura e foto</h2><div class="mut">Preencha o que quiser (peso, cintura e/ou foto). O app grava sozinho a data e a hora do celular. Só o peso entra no ajuste do gasto; cintura e foto mostram a perda de gordura mesmo quando a balança não desce.</div>
+ <div class="row"><div><label>Peso (kg)</label><input id="wv" type="number" step="0.1" inputmode="decimal"></div><div><label>Cintura (cm, na altura do umbigo)</label><input id="wc" type="number" step="0.5" inputmode="decimal"></div></div>
+ <label>📷 Foto de progresso (opcional)</label><input type="file" accept="image/*" capture="environment" onchange="pickWp(this)"><div id="wpv"></div>
+ <label>Data/hora (auto; só p/ corrigir)</label><input type="datetime-local" id="wt">
+ <button onclick="addW()">Salvar registro</button>`;
  if(L.length){const f=L[0],l=L[L.length-1],d=l.w-f.w;
   const W=300,Hh=90,mn=Math.min(...L.map(x=>x.w),p.m||1e9)-1,mx=Math.max(...L.map(x=>x.w))+1,t0=ms(f.t),t1=Math.max(ms(l.t),t0+864e5),X=t=>(ms(t)-t0)/(t1-t0)*W,Y=v=>Hh-(v-mn)/(mx-mn)*Hh;
   const line=L.map(x=>X(x.t).toFixed(1)+','+Y(x.w).toFixed(1)).join(' ');
   h+=`<svg viewBox="0 0 ${W} ${Hh+4}" width="100%" style="margin-top:8px">${p.m?`<line x1="0" x2="${W}" y1="${Y(p.m)}" y2="${Y(p.m)}" stroke="#d64545" stroke-dasharray="4"/>`:''}<polyline points="${line}" fill="none" stroke="#2f6fdb" stroke-width="2"/>${L.map(x=>`<circle cx="${X(x.t)}" cy="${Y(x.w)}" r="3.5" fill="#2f6fdb"/>`).join('')}</svg>
   <div class="it"><span>Primeira pesagem (${fmtD(f.t)})</span><b>${f.w} kg</b></div><div class="it"><span>Última (${fmtD(l.t)})</span><b>${l.w} kg</b></div>
-  <div class="it"><span>Variação total</span><b style="color:${d<=0?'var(--g)':'var(--r)'}">${d>0?'+':''}${d.toFixed(1)} kg</b></div>
-  ${p.m?`<div class="it"><span>Falta para a meta (${p.m} kg)</span><b>${Math.max(0,l.w-p.m).toFixed(1)} kg</b></div>`:''}`;
-  const r=calib();
-  if(r&&r.pal&&p.auto!==false)h+=`<div class="warn" style="background:#e8f5ee;border-color:var(--g)"><b>Ajuste automático ativo.</b> Em ${r.n} dias você foi de ${r.w0} para ~${r.w1.toFixed(1)} kg comendo ~${r.ei} kcal/dia (${r.useReal?'média real dos seus registros':'sua meta, pois há poucos dias registrados'}). Seu gasto diário estimado agora: <b>${Math.round(calc().tdee)} kcal</b> (PAL ${r.pal.toFixed(2)}).</div>`;
-  else if(r&&r.need)h+=`<div class="mut" style="margin-top:6px">Ajuste automático: ${r.need}.</div>`;
-  h+=`<h2 style="margin-top:12px">Histórico</h2>`+[...L].reverse().slice(0,15).map(x=>`<div class="it"><span><b>${x.w} kg</b></span><span class="mut">${fmtD(x.t)} <a href="#" onclick="D.wt=D.wt.filter(y=>y.id!=='${x.id}');applyCalib();save();render();return false">✕</a></span></div>`).join('')}
+  <div class="it"><span>Variação de peso</span><b style="color:${d<=0?'var(--g)':'var(--r)'}">${d>0?'+':''}${d.toFixed(1)} kg</b></div>
+  ${p.m?`<div class="it"><span>Falta para a meta (${p.m} kg)</span><b>${Math.max(0,l.w-p.m).toFixed(1)} kg</b></div>`:''}`}
+ if(WS.length){const f=WS[0],l=WS[WS.length-1],d=l.c-f.c;
+  h+=`<h2 style="margin-top:12px">📏 Cintura</h2><div class="it"><span>Primeira (${fmtD(f.t)})</span><b>${f.c} cm</b></div><div class="it"><span>Última (${fmtD(l.t)})</span><b>${l.c} cm</b></div><div class="it"><span>Variação</span><b style="color:${d<=0?'var(--g)':'var(--r)'}">${d>0?'+':''}${d.toFixed(1)} cm</b></div>`;
+  if(L.length>1&&WS.length>1)h+=`<div class="mut" style="margin-top:4px">${(l.c<f.c&&L[L.length-1].w>=L[0].w-0.5)?'💡 A cintura diminuiu enquanto o peso quase não mudou: pode ser perda de gordura com ganho de massa.':'Compare cintura e peso juntos: o peso sozinho pode enganar.'}</div>`}
+ if(PH.length){const f=PH[0],l=PH[PH.length-1];
+  h+=`<h2 style="margin-top:12px">📸 Antes e depois</h2><div class="row"><div><img class="ph" src="${f.ph}"><div class="mut">${fmtD(f.t)}</div></div>${PH.length>1?`<div><img class="ph" src="${l.ph}"><div class="mut">${fmtD(l.t)}</div></div>`:''}</div>`}
+ const r=L.length>1?calib():null;
+ if(r&&r.pal&&p.auto!==false)h+=`<div class="warn" style="background:#e8f5ee;border-color:var(--g)"><b>Ajuste automático ativo.</b> Em ${r.n} dias você foi de ${r.w0} para ~${r.w1.toFixed(1)} kg comendo ~${r.ei} kcal/dia (${r.useReal?'média real dos seus registros':'sua meta, pois há poucos dias registrados'}). Seu gasto diário estimado agora: <b>${Math.round(calc().tdee)} kcal</b> (PAL ${r.pal.toFixed(2)}).</div>`;
+ else if(r&&r.need)h+=`<div class="mut" style="margin-top:6px">Ajuste automático: ${r.need}.</div>`;
+ if(A.length)h+=`<h2 style="margin-top:12px">Histórico</h2>`+[...A].reverse().slice(0,15).map(x=>`<div class="it"><span>${x.w?'<b>'+x.w+' kg</b> ':''}${x.c?'📏 '+x.c+' cm ':''}${x.ph?'📸':''}</span><span class="mut">${fmtD(x.t)} <a href="#" onclick="D.wt=D.wt.filter(y=>y.id!=='${x.id}');applyCalib();save();render();return false">✕</a></span></div>`).join('');
  return h+'</div>'}
-function addW(){const w=+$('#wv').value;if(!(w>20&&w<400))return alert2('Informe um peso válido em kg.');
- D.wt.push({id:id(),t:$('#wt').value||nowL(),w});const L=[...D.wt].sort((a,b)=>a.t<b.t?-1:1);D.p.w=L[L.length-1].w;applyCalib();save();render()}
+function addW(){const w=+$('#wv').value,c=+$('#wc').value;if(!w&&!c&&!wPhoto)return alert2('Preencha peso, cintura ou foto.');
+ if(w&&!(w>20&&w<400))return alert2('Peso inválido (kg).');if(c&&!(c>30&&c<250))return alert2('Cintura inválida (cm).');
+ const e={id:id(),t:$('#wt').value||nowL()};if(w)e.w=w;if(c)e.c=c;if(wPhoto)e.ph=wPhoto;D.wt.push(e);wPhoto='';
+ const ph=D.wt.filter(x=>x.ph).sort((a,b)=>a.t<b.t?-1:1);while(ph.length>20){const o=ph.splice(1,1)[0];delete o.ph}
+ const L=D.wt.filter(x=>x.w).sort((a,b)=>a.t<b.t?-1:1);if(L.length)D.p.w=L[L.length-1].w;applyCalib();
+ const ok=save();render();if(!ok)alert2('Sem espaço para salvar (muitas fotos). Apague fotos antigas com o ✕.')}
 function updSum(){const c=calc();const ds=[...new Set(D.meals.map(m=>day(m.t)))];
  ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};D.sum[d]={k:t.k,c:t.c,g:c?c.tdee:o.g,mk:c?c.kcal:o.mk,mc:c?c.carb:o.mc}})}
 function purge(){updSum();const h=36e5;D.meals=D.meals.filter(m=>m.t>=iso(48*h));D.ex=D.ex.filter(e=>e.t>=iso(48*h));D.gl=D.gl.filter(g=>g.t>=iso(720*h))}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D));return true}catch(e){return false}};
 
 const nowL=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 const day=s=>s.slice(0,10), tm=s=>s.slice(11,16);
