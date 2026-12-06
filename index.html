@@ -1,30 +1,40 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NutriDia"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#1f8a5b"><title>NutriDia - Diabetes T1</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NutriDia"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#05080a"><title>NutriDia - Diabetes T1</title>
 <style>
-:root{--g:#1f8a5b;--bg:#f4f7f5;--c:#fff;--t:#1d2b25;--m:#6b7b73;--r:#d64545;--y:#e0a100;--b:#2f6fdb}
-*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:84px}
-header{background:var(--g);color:#fff;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));font-weight:700;font-size:18px}
+:root{--g:#2dff8a;--g2:#00d4a0;--bg:#05080a;--c:#0e1512;--c2:#131d18;--t:#eafff3;--m:#8aa395;--r:#ff5a6a;--y:#ffc94d;--b:#5aa9ff;--line:#1b2a22;--on:#03130b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:96px}
+header{background:linear-gradient(180deg,#0b1a12,#05080a);padding:14px 18px 12px;padding-top:max(16px,env(safe-area-inset-top));font-weight:800;font-size:22px;letter-spacing:-.3px;color:var(--g);border-bottom:1px solid var(--line)}
+header span{color:var(--m)!important;font-weight:500!important;font-size:12px!important;display:block;letter-spacing:0}
 main{padding:12px;max-width:560px;margin:auto}
-.card{background:var(--c);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
-h2{margin:0 0 8px;font-size:17px}label{display:block;font-size:13px;color:var(--m);margin:8px 0 2px}
-input,select,textarea{width:100%;padding:11px;border:1px solid #cfd8d3;border-radius:10px;font:inherit;background:#fff}
-button{border:0;border-radius:10px;padding:12px 14px;font:inherit;font-weight:600;background:var(--g);color:#fff;width:100%;margin-top:10px}
-button.s{background:#e3ece7;color:var(--t)}button.sm{width:auto;padding:6px 10px;margin:0;font-size:13px}
+.card{background:var(--c);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 0 18px #2dff8a14}
+h2{margin:0 0 8px;font-size:17px;font-weight:800}
+label{display:block;font-size:12px;color:var(--m);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #234032;border-radius:12px;font:inherit;background:#09100c;color:var(--t);color-scheme:dark}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px #2dff8a22}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--g)}
+a{color:var(--g)}
+button{border:0;border-radius:14px;padding:13px 14px;font:inherit;font-weight:800;background:linear-gradient(135deg,var(--g),var(--g2));color:var(--on);width:100%;margin-top:10px;box-shadow:0 0 16px #2dff8a40}
+button:active{transform:scale(.98)}
+button.s{background:var(--c2);color:var(--t);border:1px solid #234032;box-shadow:none}
+button.sm{width:auto;padding:6px 10px;margin:0;font-size:13px}
 .row{display:flex;gap:8px}.row>*{flex:1}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #dde;padding-bottom:env(safe-area-inset-bottom)}
-nav button{background:none;color:var(--m);border-radius:0;margin:0;padding:10px 2px;font-size:11px;font-weight:600}
-nav button.on{color:var(--g)}nav span{display:block;font-size:20px}
-.bar{height:12px;background:#e3ece7;border-radius:8px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--g)}
-.big{font-size:28px;font-weight:800}.mut{color:var(--m);font-size:13px}
-.it{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eef2ef;font-size:14px}
-.tag{font-size:11px;padding:2px 8px;border-radius:9px;color:#fff;font-weight:700}
-.warn{background:#fff6e0;border-left:4px solid var(--y);padding:8px;border-radius:8px;font-size:13px;margin-top:8px}
-img.ph{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-top:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0a100dee;backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 2px env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--m);border-radius:12px;margin:0;padding:7px 0 6px;font-size:10px;font-weight:600;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{color:var(--g)}nav button.on svg{filter:drop-shadow(0 0 5px #2dff8a99)}
+.bar{height:9px;background:#16241c;border-radius:9px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--g2),var(--g))}
+.big{font-size:28px;font-weight:800;letter-spacing:-.5px}.mut{color:var(--m);font-size:13px}
+.it{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.it:last-child{border:0}
+.tag{font-size:11px;padding:3px 9px;border-radius:9px;color:var(--on);font-weight:800}
+.chip{display:inline-block;padding:5px 12px;border-radius:20px;background:var(--g);color:var(--on);font-weight:800;font-size:12px}
+.warn{background:#1c1a0c;border-left:4px solid var(--y);padding:10px;border-radius:12px;font-size:13px;margin-top:8px;color:#f3e7b3}
+.ok{background:#0c2016!important;border-color:var(--g)!important;color:#c8ffe0!important}
+img.ph{width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-top:8px}
 .hide{display:none}
 </style></head><body>
-<header>🥗 NutriDia <span style="font-weight:400;font-size:13px">· controle T1 & carboidratos</span></header>
+<header>NutriDia<span>Calorias, carboidratos e glicemia</span></header>
 <main id="v"></main>
 <nav id="nav"></nav>
 <script>
@@ -86,7 +96,7 @@ function wtHtml(){const p=P(),A=[...D.wt].sort((a,b)=>a.t<b.t?-1:1),L=A.filter(x
  if(PH.length){const f=PH[0],l=PH[PH.length-1];
   h+=`<h2 style="margin-top:12px">📸 Antes e depois</h2><div class="row"><div><img class="ph" src="${f.ph}"><div class="mut">${fmtD(f.t)}</div></div>${PH.length>1?`<div><img class="ph" src="${l.ph}"><div class="mut">${fmtD(l.t)}</div></div>`:''}</div>`}
  const r=L.length>1?calib():null;
- if(r&&r.pal&&p.auto!==false)h+=`<div class="warn" style="background:#e8f5ee;border-color:var(--g)"><b>Ajuste automático ativo.</b> Em ${r.n} dias você foi de ${r.w0} para ~${r.w1.toFixed(1)} kg comendo ~${r.ei} kcal/dia (${r.useReal?'média real dos seus registros':'sua meta, pois há poucos dias registrados'}). Seu gasto diário estimado agora: <b>${Math.round(calc().tdee)} kcal</b> (PAL ${r.pal.toFixed(2)}).</div>`;
+ if(r&&r.pal&&p.auto!==false)h+=`<div class="warn" style="background:#0c2016;border-color:var(--g);color:#c8ffe0"><b>Ajuste automático ativo.</b> Em ${r.n} dias você foi de ${r.w0} para ~${r.w1.toFixed(1)} kg comendo ~${r.ei} kcal/dia (${r.useReal?'média real dos seus registros':'sua meta, pois há poucos dias registrados'}). Seu gasto diário estimado agora: <b>${Math.round(calc().tdee)} kcal</b> (PAL ${r.pal.toFixed(2)}).</div>`;
  else if(r&&r.need)h+=`<div class="mut" style="margin-top:6px">Ajuste automático: ${r.need}.</div>`;
  if(A.length)h+=`<h2 style="margin-top:12px">Histórico</h2>`+[...A].reverse().slice(0,15).map(x=>`<div class="it"><span>${x.w?'<b>'+x.w+' kg</b> ':''}${x.c?'📏 '+x.c+' cm ':''}${x.ph?'📸':''}</span><span class="mut">${fmtD(x.t)} <a href="#" onclick="D.wt=D.wt.filter(y=>y.id!=='${x.id}');applyCalib();save();render();return false">✕</a></span></div>`).join('');
  return h+'</div>'}
@@ -153,13 +163,15 @@ const views={
 hoje(){const d=nowL().slice(0,10),c=calc(),t=tot(d);
  const gl=D.gl.filter(g=>day(g.t)===d).sort((a,b)=>a.t<b.t?-1:1);
  const ins=gl.reduce((a,g)=>a+(+g.u||0),0);
- let h=`<div class="card"><h2>Hoje</h2>`;
- if(c){const pk=Math.min(100,t.k/c.kcal*100),pc=Math.min(100,t.c/c.carb*100);
-  h+=`<div class="big">${t.k} <span class="mut">/ ${c.kcal} kcal</span></div><div class="bar"><i style="width:${pk}%;${t.k>c.kcal?'background:var(--r)':''}"></i></div>
-  <div class="big">${t.c} g <span class="mut">/ ${c.carb} g carboidratos</span></div><div class="bar"><i style="width:${pc}%;${t.c>c.carb?'background:var(--r)':''}"></i></div>`}
+ const lastG=[...D.gl].filter(g=>g.v).sort((a,b)=>a.t<b.t?1:-1)[0];
+ let h=`<div class="card"><div class="mut">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</div>`;
+ if(c){const pk=Math.min(1,t.k/c.kcal),pc=Math.min(100,t.c/c.carb*100),pp=Math.min(100,0),over=t.k>c.kcal,R=52,CI=2*Math.PI*R;
+  h+=`<div class="row" style="align-items:center;margin-top:8px"><svg width="124" height="124" viewBox="0 0 124 124" style="flex:0 0 124px"><circle cx="62" cy="62" r="52" fill="none" stroke="#16241c" stroke-width="12"/><circle cx="62" cy="62" r="52" fill="none" stroke="${over?'#ff5a6a':'#2dff8a'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(CI*pk).toFixed(1)} ${CI.toFixed(1)}" transform="rotate(-90 62 62)" style="filter:drop-shadow(0 0 5px ${over?'#ff5a6a88':'#2dff8a88'})"/><text x="62" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="#eafff3">${t.k}</text><text x="62" y="80" text-anchor="middle" font-size="10" fill="#8aa395">de ${c.kcal} kcal</text></svg>
+  <div><div class="mut">${over?'Acima da meta':'Restam hoje'}</div><div class="big" style="color:${over?'var(--r)':'var(--t)'}">${Math.abs(c.kcal-t.k)} kcal</div><span class="chip" style="margin-top:6px;${over?'background:var(--r)':''}">${over?'Atenção':'No caminho ✓'}</span></div></div>
+  <div class="mut" style="margin-top:12px">Carboidratos · ${t.c} / ${c.carb} g</div><div class="bar"><i style="width:${pc}%;${t.c>c.carb?'background:var(--r)':''}"></i></div>`}
  else h+=`<div class="warn">Preencha seu <b>Perfil</b> para calcular suas metas.</div>`;
  h+=`<div class="mut">Insulina hoje: <b>${ins} U</b> · Restam: ${c?Math.max(0,c.kcal-t.k)+' kcal / '+Math.max(0,c.carb-t.c)+' g carb':'-'}</div></div>
- <div class="card"><h2>Glicemia de hoje</h2>${chart(gl.map(g=>({t:g.t,v:+g.v})))}</div>
+ <div class="card"><div class="row" style="align-items:center"><h2 style="margin:0">Glicemia</h2>${lastG?`<div style="text-align:right;flex:0 0 auto"><span class="big" style="color:${col(+lastG.v)}">${lastG.v}</span> <span class="mut">mg/dL · ${tm(lastG.t)}</span></div>`:''}</div>${chart(gl.map(g=>({t:g.t,v:+g.v})))}</div>
  <div class="card"><h2>Linha do tempo</h2><div class="mut">Comidas e esportes ficam 48h · glicemia e insulina 30 dias.</div>`;
  const ev=[...D.gl.filter(g=>day(g.t)===d).map(g=>({t:g.t,x:`🩸 <b>${g.v}</b> mg/dL ${g.u?'· 💉 '+g.u+'U '+(g.ty||''):''} ${g.n||''}`})),
   ...D.meals.filter(m=>day(m.t)===d).map(m=>({t:m.t,x:`🍽 <b>${m.type}</b> · ${Math.round(m.kcal)} kcal · ${Math.round(m.carb)}g carb<br><span class="mut">${m.items.map(i=>i.q+'x '+i.m+' '+i.f).join(', ')}</span>`})),
@@ -242,10 +254,12 @@ per(){const p=P(),c=calc(),r=D.rem;
  ${r.list.map((x,i)=>`<div class="row" style="margin-top:8px"><input type="time" value="${x.h}" onchange="D.rem.list[${i}].h=this.value;save()" style="max-width:110px"><input value="${x.t.replace(/"/g,'&quot;')}" onchange="D.rem.list[${i}].t=this.value;save()"><button class="sm" style="background:var(--r);flex:0 0 auto" onclick="D.rem.list.splice(${i},1);save();render()">✕</button></div>`).join('')}
  <button class="s" onclick="D.rem.list.push({h:'12:00',t:'Registre sua comida e glicemia'});save();render()">+ Novo lembrete</button>
  <button onclick="saveR()">Ativar avisos (app aberto)</button><div id="rs" class="mut"></div>
- <a href="${icsUrl()}" onclick="this.href=icsUrl(true)" download="nutridia-lembretes.ics" style="display:block;text-align:center;background:var(--b);color:#fff;border-radius:10px;padding:12px;margin-top:10px;font-weight:600;text-decoration:none">📅 Enviar lembretes ao Calendário (funciona com app fechado)</a>
+ <a href="${icsUrl()}" onclick="this.href=icsUrl(true)" download="nutridia-lembretes.ics" style="display:block;text-align:center;background:linear-gradient(135deg,#5aa9ff,#2dff8a);color:#03130b;border-radius:14px;padding:13px;margin-top:10px;font-weight:800;text-decoration:none">📅 Enviar lembretes ao Calendário (funciona com app fechado)</a>
  <div class="mut" style="margin-top:6px">Edite aqui, toque no botão e confirme "Adicionar Tudo" no Calendário. Cada lembrete tem identidade fixa: ao enviar de novo, o Calendário <b>atualiza</b> o texto/horário em vez de duplicar. Lembrete apagado aqui precisa ser apagado também no Calendário.</div></div>`}};
+const IC={hoje:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',gli:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',ref:'<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>',esp:'<circle cx="14" cy="4" r="2"/><path d="M5 22l4-7 3 2v5M9 15l3-5 4 2 3-2M12 10L9 8 6 10"/>',dias:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
+const ico=k=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 function render(){$('#v').innerHTML=views[tab]();
- $('#nav').innerHTML=[['hoje','🏠','Hoje'],['gli','🩸','Glicemia'],['ref','🍽','Comida'],['esp','🏃','Esporte'],['dias','📅','Dias'],['per','👤','Perfil']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');
+ $('#nav').innerHTML=[['hoje','Hoje'],['gli','Glicemia'],['ref','Comida'],['esp','Esporte'],['dias','Dias'],['per','Perfil']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${ico(t[0])}${t[1]}</button>`).join('');
  if(tab==='ref'){fdCh();showIts()}}
 function go(t){tab=t;render();scrollTo(0,0)}
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
