@@ -152,12 +152,22 @@ async function ask(text){let last=null;
    const j=await r.json();const t=j.choices[0].message.content;const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m[0])}
   catch(e){last=Object.assign(new Error('busy'),{detail:id+': '+(e.message||'')})}finally{clearTimeout(to)}}
  throw last||new Error('nokey')}
-function sug(){const q=norm($('#fn').value),box=$('#sg');if(!box)return;if(q.length<2){box.innerHTML='';return}
+const IND=/enlatad|calda|sabor|instantane|em po\b|industrializ|bebida|achocolat|molho|conserva|doce de|geleia|sorvete|biscoito|recheado/i;
+function sug(){const raw=$('#fn').value,q=norm(raw),box=$('#sg');if(!box)return;if(q.length<2){box.innerHTML='';return}
  const qt=q.split(' ');const seen=new Set(),out=[];
- for(const n of foodList().concat(TACO.map(r=>r[0]))){const t=norm(n);if(seen.has(t))continue;seen.add(t);if(qt.every(w=>t.split(' ').some(x=>x.startsWith(w))))out.push([n,t.startsWith(q)?0:1])}
- out.sort((a,b)=>a[1]-b[1]||a[0].length-b[0].length);
- box.innerHTML=out.slice(0,6).map((o,i)=>'<button type="button" data-i="'+i+'">'+o[0].replace(/</g,'&lt;')+'</button>').join('');
- const top=out.slice(0,6);box.querySelectorAll('button').forEach((bt,i)=>bt.onpointerdown=e=>{e.preventDefault();$('#fn').value=top[i][0];box.innerHTML=''})}
+ for(const n0 of foodList().concat(TACO.map(r=>r[0]))){const n=n0.trim(),t=norm(n);if(seen.has(t))continue;seen.add(t);if(qt.every(w=>t.split(' ').some(x=>x.startsWith(w))))out.push([n,(IND.test(n)&&!IND.test(raw)?2:0)+(t.startsWith(q)?0:1)])}
+ out.sort((a,b)=>a[1]-b[1]||a[0].length-b[0].length);const top=out.slice(0,6);
+ box.innerHTML=top.map(o=>'<button type="button">'+o[0].replace(/</g,'&lt;')+'</button>').join('')+(q.length>=3?'<button type="button" id="offb" style="color:var(--g)">📦 Buscar produto industrializado (Brasil)</button>':'');
+ const bs=box.querySelectorAll('button');top.forEach((o,i)=>bs[i].onpointerdown=e=>{e.preventDefault();$('#fn').value=o[0];box.innerHTML=''});
+ const ob=$('#offb');if(ob)ob.onpointerdown=e=>{e.preventDefault();offSearch(raw)}}
+async function offSearch(q){const box=$('#sg');box.innerHTML='<div class="mut">Buscando produtos vendidos no Brasil… ⏳</div>';const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
+ try{const r=await fetch('https://br.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=15&fields=product_name,brands,nutriments&tagtype_0=countries&tag_contains_0=contains&tag_0=brazil&search_terms='+encodeURIComponent(q),{signal:ac.signal});
+  const j=await r.json();const L=(j.products||[]).filter(p=>p.product_name&&p.nutriments&&p.nutriments['energy-kcal_100g']!=null&&p.nutriments['carbohydrates_100g']!=null).slice(0,6);
+  if(!L.length){box.innerHTML='<div class="mut">Nenhum produto brasileiro encontrado com esse nome.</div>';return}
+  box.innerHTML=L.map(p=>'<button type="button">'+((p.brands?p.brands.split(',')[0]+' · ':'')+p.product_name).replace(/</g,'&lt;')+' <span class="mut">'+Math.round(p.nutriments['energy-kcal_100g'])+' kcal/100 g</span></button>').join('');
+  box.querySelectorAll('button').forEach((bt,i)=>bt.onpointerdown=e=>{e.preventDefault();const p=L[i],name=(p.brands?p.brands.split(',')[0]+' ':'')+p.product_name;
+   D.fd[nk(name)]={n:name,k:+p.nutriments['energy-kcal_100g'],c:+p.nutriments['carbohydrates_100g'],m:{},s:'Open Food Facts BR'};save();$('#fn').value=name;box.innerHTML=''})}
+ catch(e){box.innerHTML='<div class="mut">Não consegui buscar agora (sem conexão ou site fora do ar).</div>'}finally{clearTimeout(to)}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function gem(parts){if(!D.ai.key)throw new Error('nokey');
  const models=[...new Set([D.ai.model||'gemini-flash-latest','gemini-flash-latest','gemini-2.5-flash','gemini-flash-lite-latest','gemini-2.5-flash-lite'])];let last=null;
@@ -351,7 +361,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="warn"><b>Base científica:</b> metabolismo basal pela equação de Mifflin-St Jeor (a mais indicada para sobrepeso/obesidade; erro individual possível de ~10%). Gasto diário = basal × PAL (relatório FAO/OMS/UNU 2001: sedentário 1,40–1,69, no próprio relatório ~1,55; 1 h/dia de exercício moderado/intenso leva a ~1,75; ativo 1,70–1,99; muito ativo 2,00–2,40). A perda real costuma ficar <b>abaixo</b> da calculada com o tempo: ajuste a meta pela balança a cada 2-3 semanas. O diabetes <b>não entra</b> no cálculo: a glicemia é só acompanhamento.</div>
  <div class="warn">Estimativas gerais. Doses de insulina e metas devem ser confirmadas com seu endocrinólogo/nutricionista. Nunca use este app como única base para dosar insulina.</div></div>`:''}
  ${hallHtml()}
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 11. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 12. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
