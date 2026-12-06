@@ -3,27 +3,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NutriDia"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#05080a"><title>NutriDia - Diabetes T1</title>
 <style>
-:root{--g:#2dff8a;--g2:#00d4a0;--bg:#05080a;--c:#0e1512;--c2:#131d18;--t:#eafff3;--m:#8aa395;--r:#ff5a6a;--y:#ffc94d;--b:#5aa9ff;--line:#1b2a22;--on:#03130b}
+:root{--g:#2dff8a;--g2:#00d4a0;--bg:#05080a;--c:#0e1512;--c2:#131d18;--t:#eafff3;--m:#8aa395;--r:#ff5a6a;--y:#ffc94d;--b:#5aa9ff;--line:#1b2a22;--on:#03130b;--gs:hsla(145,100%,58%,.45);--gs2:hsla(145,100%,58%,.12)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font:16px -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:96px}
 header{background:linear-gradient(180deg,#0b1a12,#05080a);padding:14px 18px 12px;padding-top:max(16px,env(safe-area-inset-top));font-weight:800;font-size:22px;letter-spacing:-.3px;color:var(--g);border-bottom:1px solid var(--line)}
 header span{color:var(--m)!important;font-weight:500!important;font-size:12px!important;display:block;letter-spacing:0}
 main{padding:12px;max-width:560px;margin:auto}
-.card{background:var(--c);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 0 18px #2dff8a14}
+.card{background:var(--c);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 0 18px var(--gs2)}
 h2{margin:0 0 8px;font-size:17px;font-weight:800}
 label{display:block;font-size:12px;color:var(--m);margin:10px 0 4px}
 input,select,textarea{width:100%;padding:12px;border:1px solid #234032;border-radius:12px;font:inherit;background:#09100c;color:var(--t);color-scheme:dark}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px #2dff8a22}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gs2)}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--g)}
 a{color:var(--g)}
-button{border:0;border-radius:14px;padding:13px 14px;font:inherit;font-weight:800;background:linear-gradient(135deg,var(--g),var(--g2));color:var(--on);width:100%;margin-top:10px;box-shadow:0 0 16px #2dff8a40}
+button{border:0;border-radius:14px;padding:13px 14px;font:inherit;font-weight:800;background:linear-gradient(135deg,var(--g),var(--g2));color:var(--on);width:100%;margin-top:10px;box-shadow:0 0 16px var(--gs)}
 button:active{transform:scale(.98)}
 button.s{background:var(--c2);color:var(--t);border:1px solid #234032;box-shadow:none}
 button.sm{width:auto;padding:6px 10px;margin:0;font-size:13px}
 .row{display:flex;gap:8px}.row>*{flex:1}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0a100dee;backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 2px env(safe-area-inset-bottom)}
 nav button{background:none;color:var(--m);border-radius:12px;margin:0;padding:7px 0 6px;font-size:10px;font-weight:600;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:3px}
-nav button.on{color:var(--g)}nav button.on svg{filter:drop-shadow(0 0 5px #2dff8a99)}
+nav button.on{color:var(--g)}nav button.on svg{filter:drop-shadow(0 0 5px var(--gs))}
 .bar{height:9px;background:#16241c;border-radius:9px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--g2),var(--g))}
 .big{font-size:28px;font-weight:800;letter-spacing:-.5px}.mut{color:var(--m);font-size:13px}
 .it{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.it:last-child{border:0}
@@ -106,14 +106,16 @@ function addW(){const w=+$('#wv').value,c=+$('#wc').value;if(!w&&!c&&!wPhoto)ret
  const ph=D.wt.filter(x=>x.ph).sort((a,b)=>a.t<b.t?-1:1);while(ph.length>20){const o=ph.splice(1,1)[0];delete o.ph}
  const L=D.wt.filter(x=>x.w).sort((a,b)=>a.t<b.t?-1:1);if(L.length)D.p.w=L[L.length-1].w;applyCalib();
  const ok=save();render();if(!ok)alert2('Sem espaço para salvar (muitas fotos). Apague fotos antigas com o ✕.')}
-const ACT=[['Handebol (treino/jogo em equipe)',8.0],['Corrida 8 km/h',8.3],['Corrida 9,7 km/h',9.8],['Corrida 11 km/h',11.0],['Caminhada rápida 5,6 km/h',4.3],['Musculação intensa',6.0],['Circuito moderado',4.3],['Circuito intenso (kettlebell)',8.0],['Bicicleta moderada 19-22 km/h',8.0],['Pular corda ritmo moderado',11.8]];
-const SUG=[['Caminhada rápida 5,6 km/h',4.3,'caminhar em ritmo acelerado, em terreno plano'],['Corrida 8 km/h',8.3,'correr (ritmo de ~7,5 min por km)'],['Corrida 9,7 km/h',9.8,'correr (ritmo de ~6 min por km)'],['Musculação intensa',6.0,'séries de agachamento, remada, supino e levantamento terra, com descanso curto'],['Circuito intenso',8.0,'circuito com kettlebell/pesos e pouco descanso'],['Bicicleta 19-22 km/h',8.0,'pedalar em ritmo moderado']];
+const ACT=[['Handebol (treino/jogo em equipe)',8.0],['Corrida 8 km/h',8.3],['Corrida 9,7 km/h',9.8],['Corrida 11 km/h',11.0],['Caminhada rápida 5,6 km/h',4.3],['Musculação pesada (6-10 reps, perto da falha)',6.0],['Musculação moderada (leve/média, 8-15 reps)',3.5],['Circuito moderado',4.3],['Circuito intenso (kettlebell)',8.0],['Bicicleta moderada 19-22 km/h',8.0],['Pular corda ritmo moderado',11.8]];
+const SUG=[['Caminhada rápida 5,6 km/h',4.3,'caminhar em ritmo acelerado, em terreno plano'],['Corrida 8 km/h',8.3,'correr (ritmo de ~7,5 min por km)'],['Corrida 9,7 km/h',9.8,'correr (ritmo de ~6 min por km)'],['Circuito intenso',8.0,'circuito com kettlebell/pesos e pouco descanso'],['Bicicleta 19-22 km/h',8.0,'pedalar em ritmo moderado']];
 const burnOf=(met,kg,min)=>Math.max(0,(met-1))*kg*min/60;
 function exToday(){const d=nowL().slice(0,10);return D.p.addEx===false?0:Math.round(D.ex.filter(e=>day(e.t)===d).reduce((a,e)=>a+(+e.burn||0),0))}
+function gymHtml(E,w){const m=E/((6.0-1)*w/60),sets=Math.max(4,Math.round(m/3)),ex=Math.max(3,Math.min(6,Math.ceil(sets/4)));
+ return`<div class="it" style="display:block"><b>🏋️ Musculação pesada (6 a 10 repetições)</b><div class="mut" style="margin-top:4px">Para ~${E} kcal: cerca de <b>${Math.round(m)} min</b> de academia, contando os descansos (~${sets} séries pesadas, em ${ex} exercícios).<br>• Exercícios multiarticulares: agachamento, supino, remada, levantamento terra, desenvolvimento.<br>• Cada série: carga que leve a 6-10 repetições, perto da falha (a última série pode cair para 6-8).<br>• Descanso de 90 s a 3 min. Para gastar mais: <b>mais séries/exercícios</b> (o volume é o que mais aumenta o gasto) ou descanso menor, em <b>superséries/circuito</b>.<br>• Aquecimento antes e boa técnica sempre.</div></div>`}
 function overHtml(t,lim){const c=calc();if(!c||t.k<=lim)return'';const E=t.k-lim,w=P().w||70;
  return`<div class="card" style="border-color:var(--r);box-shadow:0 0 18px #ff5a6a33"><h2 style="color:var(--r)">⚠️ Passou do limite em ${E} kcal</h2><div class="mut">Para gastar esses ${E} kcal a mais (gasto <b>líquido</b>, acima do que o corpo gasta parado), uma opção por dia, não todas:</div>`+
- SUG.map(a=>{const m=E/((a[1]-1)*w/60);return`<div class="it"><span><b>${a[0]}</b><br><span class="mut">${a[2]}</span></span><b>~${Math.round(m)} min</b></div>`}).join('')+
- `<div class="warn">Valores do Compêndio de Atividades Físicas 2011 (MET), calculados com seu peso de ${w} kg. É uma média: o gasto real varia de pessoa para pessoa. Não compense excessos com exercício exagerado. <b>Meça a glicemia antes e depois do exercício</b> e tenha carboidrato rápido à mão, pois treino pode causar hipoglicemia.</div></div>`}
+ SUG.map(a=>{const m=E/((a[1]-1)*w/60);return`<div class="it"><span><b>${a[0]}</b><br><span class="mut">${a[2]}</span></span><b>~${Math.round(m)} min</b></div>`}).join('')+gymHtml(E,w)+
+ `<div class="warn">Valores do Compêndio de Atividades Físicas 2011 (MET), calculados com seu peso de ${w} kg. Na musculação o gasto é difícil de medir: o descanso entre as séries conta, e o gasto extra depois do treino (EPOC) é pequeno e incerto, então <b>não o contei</b>. É uma média: o gasto real varia de pessoa para pessoa. Não compense excessos com exercício exagerado. <b>Meça a glicemia antes e depois do exercício</b> e tenha carboidrato rápido à mão, pois treino pode causar hipoglicemia.</div></div>`}
 function overCheck(){const c=calc();if(!c)return;const t=tot(nowL().slice(0,10)),lim=c.kcal+exToday();if(t.k>lim){const E=t.k-lim;alert2('⚠️ Você passou do limite de hoje em <b>'+E+' kcal</b>. Veja na tela Hoje sugestões de atividade para compensar.');try{notify('Você passou do limite de calorias em '+E+' kcal. Veja sugestões de atividade no NutriDia.')}catch(e){}}}
 function updSum(){const c=calc();const ds=[...new Set(D.meals.map(m=>day(m.t)))];
  ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};D.sum[d]={k:t.k,c:t.c,g:c?c.tdee:o.g,mk:c?c.kcal:o.mk,mc:c?c.carb:o.mc}})}
@@ -160,7 +162,7 @@ function calc(){const p=P();if(!p.w||!p.h||!p.a)return null;
  const prot=Math.round(1.6*p.w);const wk=(def*7/7700).toFixed(2);
  return{tmb:Math.round(tmb),tdee:Math.round(tdee),kcal,carb,prot,wk,imc:(p.w/((p.h/100)**2)).toFixed(1),lo:Math.round(tmb*0.9),hi:Math.round(tmb*1.1)}}
 function tot(d){let k=0,c=0;D.meals.filter(m=>day(m.t)===d).forEach(m=>{k+=m.kcal;c+=m.carb});return{k:Math.round(k),c:Math.round(c)}}
-const col=g=>g<70?'var(--r)':g>180?'var(--y)':'var(--g)';
+const col=g=>g<70?'#ff5a6a':g>180?'#ffc94d':'#2dff8a';
 function chart(list){if(!list.length)return'<div class="mut">Sem medições hoje.</div>';
  const W=320,H=120,xs=list.map(g=>{const [h,m]=tm(g.t).split(':');return(+h*60+ +m)/1440*W});
  const y=g=>H-Math.min(g,350)/350*H;
@@ -175,9 +177,9 @@ hoje(){const d=nowL().slice(0,10),c=calc(),t=tot(d);
  const lastG=[...D.gl].filter(g=>g.v).sort((a,b)=>a.t<b.t?1:-1)[0];
  let h=`<div class="card"><div class="mut">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</div>`;
  if(c){const ex=exToday(),lim=c.kcal+ex,pk=Math.min(1,t.k/lim),pc=Math.min(100,t.c/c.carb*100),over=t.k>lim,R=52,CI=2*Math.PI*R;
-  h+=`<div class="row" style="align-items:center;margin-top:8px"><svg width="124" height="124" viewBox="0 0 124 124" style="flex:0 0 124px"><circle cx="62" cy="62" r="52" fill="none" stroke="#16241c" stroke-width="12"/><circle cx="62" cy="62" r="52" fill="none" stroke="${over?'#ff5a6a':'#2dff8a'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(CI*pk).toFixed(1)} ${CI.toFixed(1)}" transform="rotate(-90 62 62)" style="filter:drop-shadow(0 0 5px ${over?'#ff5a6a88':'#2dff8a88'})"/><text x="62" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="#eafff3">${t.k}</text><text x="62" y="80" text-anchor="middle" font-size="10" fill="#8aa395">de ${lim} kcal</text></svg>
-  <div><div class="mut">${over?'Acima da meta':'Restam hoje'}</div><div class="big" style="color:${over?'var(--r)':'var(--t)'}">${Math.abs(lim-t.k)} kcal</div>${ex?`<div class="mut">inclui +${ex} kcal do treino</div>`:''}<span class="chip" style="margin-top:6px;${over?'background:var(--r)':''}">${over?'Atenção':'No caminho ✓'}</span></div></div>
-  <div class="mut" style="margin-top:12px">Carboidratos · ${t.c} / ${c.carb} g</div><div class="bar"><i style="width:${pc}%;${t.c>c.carb?'background:var(--r)':''}"></i></div>`}
+  h+=`<div class="row" style="align-items:center;margin-top:8px"><svg width="124" height="124" viewBox="0 0 124 124" style="flex:0 0 124px"><circle cx="62" cy="62" r="52" fill="none" stroke="#16241c" stroke-width="12"/><circle cx="62" cy="62" r="52" fill="none" stroke="hsl(${applyTheme()},100%,58%)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(CI*pk).toFixed(1)} ${CI.toFixed(1)}" transform="rotate(-90 62 62)" style="filter:drop-shadow(0 0 6px var(--gs))"/><text x="62" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="#eafff3">${t.k}</text><text x="62" y="80" text-anchor="middle" font-size="10" fill="#8aa395">de ${lim} kcal</text></svg>
+  <div><div class="mut">${over?'Acima da meta':'Restam hoje'}</div><div class="big" style="color:${over?'var(--r)':'var(--t)'}">${Math.abs(lim-t.k)} kcal</div>${ex?`<div class="mut">inclui +${ex} kcal do treino</div>`:''}<span class="chip" style="margin-top:6px">${over?'Passou do limite':pk>=.9?'Quase no limite':pk>=.7?'Atenção':'No caminho ✓'}</span></div></div>
+  <div class="mut" style="margin-top:12px">Carboidratos · ${t.c} / ${c.carb} g</div><div class="bar"><i style="width:${pc}%;${t.c>c.carb?'background:linear-gradient(90deg,#ff8a3d,#ff3b4e)':''}"></i></div>`}
  else h+=`<div class="warn">Preencha seu <b>Perfil</b> para calcular suas metas.</div>`;
  h+=`<div class="mut">Insulina hoje: <b>${ins} U</b> · Restam: ${c?Math.max(0,c.kcal+exToday()-t.k)+' kcal / '+Math.max(0,c.carb-t.c)+' g carb':'-'}</div></div>
  ${c?overHtml(t,c.kcal+exToday()):''}<div class="card"><div class="row" style="align-items:center"><h2 style="margin:0">Glicemia</h2>${lastG?`<div style="text-align:right;flex:0 0 auto"><span class="big" style="color:${col(+lastG.v)}">${lastG.v}</span> <span class="mut">mg/dL · ${tm(lastG.t)}</span></div>`:''}</div>${chart(gl.map(g=>({t:g.t,v:+g.v})))}</div>
@@ -269,7 +271,11 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="mut" style="margin-top:6px">Edite aqui, toque no botão e confirme "Adicionar Tudo" no Calendário. Cada lembrete tem identidade fixa: ao enviar de novo, o Calendário <b>atualiza</b> o texto/horário em vez de duplicar. Lembrete apagado aqui precisa ser apagado também no Calendário.</div></div>`}};
 const IC={hoje:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',gli:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',ref:'<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>',esp:'<circle cx="14" cy="4" r="2"/><path d="M5 22l4-7 3 2v5M9 15l3-5 4 2 3-2M12 10L9 8 6 10"/>',dias:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 const ico=k=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
-function render(){$('#v').innerHTML=views[tab]();
+function hueOf(r){const L=[[0,145],[.6,145],[.8,55],[.92,32],[1,5],[9,5]];for(let i=1;i<L.length;i++)if(r<=L[i][0]){const a=L[i-1],b=L[i],k=(r-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k}return 5}
+function applyTheme(){let r=0;try{const c=calc();if(c){r=tot(nowL().slice(0,10)).k/(c.kcal+exToday())}}catch(e){}
+ const h=Math.round(hueOf(r)),st=document.documentElement.style;st.setProperty('--g','hsl('+h+',100%,58%)');st.setProperty('--g2','hsl('+(h+(h>100?25:-6))+',100%,45%)');st.setProperty('--gs','hsla('+h+',100%,58%,.45)');st.setProperty('--gs2','hsla('+h+',100%,58%,.12)');
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content='#05080a';return h}
+function render(){applyTheme();$('#v').innerHTML=views[tab]();
  $('#nav').innerHTML=[['hoje','Hoje'],['gli','Glicemia'],['ref','Comida'],['esp','Esporte'],['dias','Dias'],['per','Perfil']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${ico(t[0])}${t[1]}</button>`).join('');
  if(tab==='ref'){fdCh();showIts()}}
 function go(t){tab=t;render();scrollTo(0,0)}
