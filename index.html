@@ -31,19 +31,30 @@ img.ph{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-to
 const $=s=>document.querySelector(s);const pad=n=>String(n).padStart(2,'0');
 const K='nutridia1';
 let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
-D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,list:[]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.rem=D.rem||{on:false};if(!D.rem.list||!D.rem.list.length)D.rem.list=(D.rem.h||[8,12,15,19]).map(h=>({h:pad(h)+':00',t:h<11?'Bom dia! Meça a glicemia e registre o café 🥗':'Hora de registrar sua comida e glicemia 🩸'}));D.use=D.use||{};D.ai=D.ai||{key:'',model:'gemini-flash-latest'};D.custom=D.custom||{};
+D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,list:[]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.rem=D.rem||{on:false};if(!D.rem.list||!D.rem.list.length)D.rem.list=(D.rem.h||[8,12,15,19]).map(h=>({h:pad(h)+':00',t:h<11?'Bom dia! Meça a glicemia e registre o café 🥗':'Hora de registrar sua comida e glicemia 🩸'}));D.use=D.use||{};D.wt=D.wt||[];D.ai=D.ai||{key:'',model:'gemini-flash-latest'};D.custom=D.custom||{};
 const iso=ms=>{const d=new Date(Date.now()-ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
-function hall(){const p=P(),c=calc();if(!c||!p.w||!p.h||!p.a)return null;
- const kj=4.184,BW0=p.w,H=p.h/100,lnb=Math.log(BW0/H/H);
- const F0=BW0/100*(0.14*p.a+(p.s==='f'?39.96*lnb-102.01:37.31*lnb-103.94));
- let F=F0,L=BW0-F0;const rmr=c.tmb*kj,pal=+p.act||1.55,EI0=rmr*pal,EI=c.kcal*kj;
+function simH(p,w0,pal,eiK,days,goal){const kj=4.184,H=p.h/100,lnb=Math.log(w0/H/H);
+ const F0=w0/100*(0.14*p.a+(p.s==='f'?39.96*lnb-102.01:37.31*lnb-103.94));
+ let F=F0,L=w0-F0;const tmb=10*w0+6.25*p.h-5*p.a+(p.s==='f'?-161:5),rmr=tmb*kj,EI0=rmr*pal,EI=eiK*kj;
  const gF=13,gL=92,eF=750,eL=960,rF=39500,rL=7600,bT=0.1,bA=0.14,tA=14,C=10.4*rL/rF;
- const dl=((1-bT)*pal-1)*rmr/BW0,K=rmr-gF*F-gL*L,dEI=EI-EI0;let AT=0,reach=null;const pts=[BW0];
- for(let d=1;d<=1095;d++){const BW=F+L,pp=C/(C+F),k=pp*eL/rL+(1-pp)*eF/rF;
+ const dl=((1-bT)*pal-1)*rmr/w0,K=rmr-gF*F-gL*L,dEI=EI-EI0;let AT=0,reach=null;const pts=[w0];
+ for(let d=1;d<=days;d++){const BW=F+L,pp=C/(C+F),k=pp*eL/rL+(1-pp)*eF/rF;
   const EE=(K+gF*F+gL*L+dl*BW+bT*EI+AT+EI*k)/(1+k);
   F+=(1-pp)*(EI-EE)/rF;L+=pp*(EI-EE)/rL;AT+=(bA*dEI-AT)/tA;
-  if(d%7===0)pts.push(F+L);if(reach===null&&p.m&&F+L<=p.m)reach=d}
- return{pts,reach,F0:F0/BW0*100}}
+  if(d%7===0)pts.push(F+L);if(reach===null&&goal&&F+L<=goal)reach=d}
+ return{pts,reach,F0:F0/w0*100,end:F+L}}
+function hall(){const p=P(),c=calc();if(!c||!p.w||!p.h||!p.a)return null;return simH(p,p.w,effPal(),c.kcal,1095,p.m)}
+const ms=t=>new Date(t).getTime();
+function calib(){const p=P();if(!p.h||!p.a||!p.s)return null;const L=[...D.wt].sort((a,b)=>a.t<b.t?-1:1);if(L.length<2)return{need:'registre pelo menos 2 pesagens'};
+ const first=L[0],last=L[L.length-1],rec=L.filter(x=>x!==first&&ms(x.t)>=ms(last.t)-7*864e5);
+ const w1=rec.reduce((a,x)=>a+x.w,0)/rec.length,tm=rec.reduce((a,x)=>a+ms(x.t),0)/rec.length,n=(tm-ms(first.t))/864e5;
+ if(n<14)return{need:'faltam ~'+Math.ceil(14-n)+' dias de acompanhamento (mínimo 14) para o ajuste'};
+ const days=Object.keys(D.sum).filter(k=>k>=day(first.t)&&D.sum[k].k>300);
+ const c=calc(),useReal=days.length>=7,ei=useReal?days.reduce((a,k)=>a+D.sum[k].k,0)/days.length:(c?c.kcal:0);
+ if(!ei)return{need:'preencha o perfil'};
+ let lo=1.2,hi=2.4;for(let i=0;i<30;i++){const mid=(lo+hi)/2;const w=simH(p,first.w,mid,ei,Math.round(n)).end;if(w>w1)lo=mid;else hi=mid}
+ const pal=Math.min(2.4,Math.max(1.2,(lo+hi)/2));return{pal,ei:Math.round(ei),useReal,n:Math.round(n),w0:first.w,w1}}
+function applyCalib(){const r=calib();if(r&&r.pal)D.p.palAdj=r.pal;return r}
 function hallHtml(){const h=hall();if(!h)return'';const p=P(),pt=h.pts,W=300,Hh=90;
  const mn=Math.min(...pt,p.m||1e9)-1,mx=Math.max(...pt)+1,xs=i=>i/(pt.length-1)*W,ys=v=>Hh-(v-mn)/(mx-mn)*Hh;
  const line=pt.map((v,i)=>xs(i).toFixed(1)+','+ys(v).toFixed(1)).join(' ');
@@ -54,6 +65,24 @@ function hallHtml(){const h=hall();if(!h)return'';const p=P(),pt=h.pts,W=300,Hh=
  <div class="it"><span>Em 4 semanas</span><b>${at(4)}</b></div><div class="it"><span>Em 12 semanas</span><b>${at(12)}</b></div><div class="it"><span>Em 26 semanas</span><b>${at(26)}</b></div><div class="it"><span>Em 52 semanas</span><b>${at(52)}</b></div>
  <div class="it"><span>Gordura corporal estimada (equação de Jackson)</span><b>~${h.F0.toFixed(0)}%</b></div><p>${t}</p>
  <div class="warn">Modelo dinâmico de Hall et al., <i>Lancet</i> 2011 (apêndice oficial do NIH): considera que o corpo gasta menos conforme você emagrece e se adapta à dieta. <b>Simplificação minha:</b> não incluí glicogênio/água, então as 1-2 primeiras semanas na balança podem cair mais rápido que o previsto. É uma média de população, não garante o seu resultado: compare com a balança a cada 2-3 semanas.</div></div>`}
+function wtHtml(){const p=P(),L=[...D.wt].sort((a,b)=>a.t<b.t?-1:1);
+ let h=`<div class="card"><h2>⚖️ Pesagem</h2><div class="mut">Digite o peso: o app grava sozinho a data e a hora do celular.</div>
+ <div class="row"><div><label>Peso (kg)</label><input id="wv" type="number" step="0.1" inputmode="decimal"></div><div><label>Data/hora (auto; só p/ corrigir)</label><input type="datetime-local" id="wt"></div></div>
+ <button onclick="addW()">Adicionar pesagem</button>`;
+ if(L.length){const f=L[0],l=L[L.length-1],d=l.w-f.w;
+  const W=300,Hh=90,mn=Math.min(...L.map(x=>x.w),p.m||1e9)-1,mx=Math.max(...L.map(x=>x.w))+1,t0=ms(f.t),t1=Math.max(ms(l.t),t0+864e5),X=t=>(ms(t)-t0)/(t1-t0)*W,Y=v=>Hh-(v-mn)/(mx-mn)*Hh;
+  const line=L.map(x=>X(x.t).toFixed(1)+','+Y(x.w).toFixed(1)).join(' ');
+  h+=`<svg viewBox="0 0 ${W} ${Hh+4}" width="100%" style="margin-top:8px">${p.m?`<line x1="0" x2="${W}" y1="${Y(p.m)}" y2="${Y(p.m)}" stroke="#d64545" stroke-dasharray="4"/>`:''}<polyline points="${line}" fill="none" stroke="#2f6fdb" stroke-width="2"/>${L.map(x=>`<circle cx="${X(x.t)}" cy="${Y(x.w)}" r="3.5" fill="#2f6fdb"/>`).join('')}</svg>
+  <div class="it"><span>Primeira pesagem (${fmtD(f.t)})</span><b>${f.w} kg</b></div><div class="it"><span>Última (${fmtD(l.t)})</span><b>${l.w} kg</b></div>
+  <div class="it"><span>Variação total</span><b style="color:${d<=0?'var(--g)':'var(--r)'}">${d>0?'+':''}${d.toFixed(1)} kg</b></div>
+  ${p.m?`<div class="it"><span>Falta para a meta (${p.m} kg)</span><b>${Math.max(0,l.w-p.m).toFixed(1)} kg</b></div>`:''}`;
+  const r=calib();
+  if(r&&r.pal&&p.auto!==false)h+=`<div class="warn" style="background:#e8f5ee;border-color:var(--g)"><b>Ajuste automático ativo.</b> Em ${r.n} dias você foi de ${r.w0} para ~${r.w1.toFixed(1)} kg comendo ~${r.ei} kcal/dia (${r.useReal?'média real dos seus registros':'sua meta, pois há poucos dias registrados'}). Seu gasto diário estimado agora: <b>${Math.round(calc().tdee)} kcal</b> (PAL ${r.pal.toFixed(2)}).</div>`;
+  else if(r&&r.need)h+=`<div class="mut" style="margin-top:6px">Ajuste automático: ${r.need}.</div>`;
+  h+=`<h2 style="margin-top:12px">Histórico</h2>`+[...L].reverse().slice(0,15).map(x=>`<div class="it"><span><b>${x.w} kg</b></span><span class="mut">${fmtD(x.t)} <a href="#" onclick="D.wt=D.wt.filter(y=>y.id!=='${x.id}');applyCalib();save();render();return false">✕</a></span></div>`).join('')}
+ return h+'</div>'}
+function addW(){const w=+$('#wv').value;if(!(w>20&&w<400))return alert2('Informe um peso válido em kg.');
+ D.wt.push({id:id(),t:$('#wt').value||nowL(),w});const L=[...D.wt].sort((a,b)=>a.t<b.t?-1:1);D.p.w=L[L.length-1].w;applyCalib();save();render()}
 function updSum(){const c=calc();const ds=[...new Set(D.meals.map(m=>day(m.t)))];
  ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};D.sum[d]={k:t.k,c:t.c,g:c?c.tdee:o.g,mk:c?c.kcal:o.mk,mc:c?c.carb:o.mc}})}
 function purge(){updSum();const h=36e5;D.meals=D.meals.filter(m=>m.t>=iso(48*h));D.ex=D.ex.filter(e=>e.t>=iso(48*h));D.gl=D.gl.filter(g=>g.t>=iso(720*h))}
@@ -90,9 +119,10 @@ function foodOpts(){const all=Object.keys(F).filter(x=>x!==OUT);const fav=all.fi
  return(fav.length?`<optgroup label="⭐ Seus mais usados">${fav.map(x=>`<option value="${x}">${x} (${D.use[x]}x)</option>`).join('')}</optgroup>`:'')+`<optgroup label="Todos">${rest.map(o).join('')}</optgroup><option>${OUT}</option>`}
 let tab='hoje',mealItems=[],mealPhoto='';
 const P=()=>D.p;
+function effPal(){const p=D.p;return(p.auto!==false&&p.palAdj)?p.palAdj:(+p.act||1.55)}
 function calc(){const p=P();if(!p.w||!p.h||!p.a)return null;
  const tmb=10*p.w+6.25*p.h-5*p.a+(p.s==='f'?-161:5);
- const tdee=tmb*(+p.act||1.55);const def=+p.def||500;
+ const tdee=tmb*effPal();const def=+p.def||500;
  const kcal=Math.max(p.s==='f'?1200:1500,Math.round(tdee-def));
  const carb=Math.round(kcal*(+p.cp||40)/100/4);
  const prot=Math.round(1.6*p.w);const wk=(def*7/7700).toFixed(2);
@@ -167,7 +197,7 @@ esp(){const L=[...D.ex].sort((a,b)=>a.t<b.t?1:-1).slice(0,8);
 dias(){updSum();save();const L=Object.keys(D.sum).sort().reverse();
  const bal=d=>d.g?d.g-d.k:null;
  const w=L.slice(0,7).map(k=>bal(D.sum[k])).filter(x=>x!==null);const sw=w.reduce((a,b)=>a+b,0);
- let h=`<div class="card"><h2>📅 Resumo dos dias</h2><div class="mut">Guarda só o total de cada dia (sem os alimentos). <b>Gasto</b> = o que seu corpo queima no dia. <b>Ingerido</b> = o que você comeu.</div>`;
+ let h=wtHtml()+`<div class="card"><h2>📅 Resumo dos dias</h2><div class="mut">Guarda só o total de cada dia (sem os alimentos). <b>Gasto</b> = o que seu corpo queima no dia. <b>Ingerido</b> = o que você comeu.</div>`;
  if(w.length)h+=`<div class="big" style="color:${sw>=0?'var(--g)':'var(--r)'}">${sw>=0?'+':''}${Math.round(sw)} kcal</div><div class="mut">saldo dos últimos ${w.length} dias · ${sw>=0?'comeu menos do que gastou 👍 (~'+(sw/7700).toFixed(2)+' kg a menos)':'comeu mais do que gastou ⚠️'}</div>`;
  h+='</div>';
  h+=L.length?L.map(k=>{const d=D.sum[k],b=bal(d),ok=b!==null&&b>=0,cok=d.mc?d.c<=d.mc:null;
@@ -184,6 +214,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="row"><div><label>Peso meta (kg)</label><input id="pm" type="number" step="0.1" value="${p.m||''}"></div><div><label>Déficit (kcal/dia)</label><input id="pd" type="number" value="${p.def||500}"></div></div>
  <label>Atividade</label><select id="pact">${[[1.55,'Sedentário: sem exercício regular (PAL 1,55)'],[1.65,'Leve: exercício 3-4x/semana (PAL 1,65)'],[1.75,'Ativo: ~1h/dia de exercício moderado/intenso (PAL 1,75)'],[2.0,'Muito ativo: trabalho/esporte pesado, várias horas (PAL 2,00)']].map(a=>`<option value="${a[0]}" ${(p.act||1.55)==a[0]?'selected':''}>${a[1]}</option>`).join('')}</select>
  <label>% das calorias em carboidrato (ajustável; só para a meta de carbo)</label><input id="pcp" type="number" value="${p.cp||40}">
+ <label style="display:flex;gap:8px;align-items:center;color:var(--t)"><input type="checkbox" id="pauto" ${p.auto!==false?'checked':''} style="width:auto"> Ajuste automático do gasto pelo peso real</label>
  <button onclick="saveP()">Salvar e calcular metas</button></div>
  ${c?`<div class="card"><h2>🎯 Suas metas</h2><div class="it"><span>IMC</span><b>${c.imc}</b></div><div class="it"><span>Metabolismo basal (Mifflin-St Jeor)</span><b>${c.tmb} kcal <span class="mut">(±10%: ${c.lo}–${c.hi})</span></b></div><div class="it"><span>Gasto diário total</span><b>${c.tdee} kcal</b></div><div class="it"><span>Meta de calorias</span><b>${c.kcal} kcal</b></div><div class="it"><span>Meta de carboidratos</span><b>${c.carb} g/dia</b></div><div class="it"><span>Proteína sugerida</span><b>${c.prot} g/dia</b></div><div class="it"><span>Déficit diário → perda no começo (regra simples)</span><b>~${c.wk} kg/semana</b></div>
  
@@ -242,7 +273,7 @@ function addE(){const g=i=>$('#'+i).value;
  D.ex.push({id0:id(),t:g('etm')||nowL(),type:g('et')||'Atividade',dur:g('ed'),gb:g('egb'),ib:g('eib'),fb:g('efb'),cb:g('ecb'),gd:g('egd'),id:g('eid'),fd:g('efd'),cd:g('ecd'),drop:g('edr'),ga:g('ega'),ia:g('eia'),fa:g('efa'),ca:g('eca'),n:g('en')});
  save();let m='';if(g('edr')==='hipo'||+g('ega')&&+g('ega')<70)m='Houve baixa: da próxima vez considere comer carboidrato antes ou reduzir a insulina (converse com seu médico).';
  go('hoje');if(m)alert2(m)}
-function saveP(){const g=i=>$('#'+i).value;D.p={s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp')};save();render()}
+function saveP(){const g=i=>$('#'+i).value;D.p={palAdj:D.p.palAdj,auto:$('#pauto').checked,s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp')};save();render()}
 let timers=[];
 async function saveR(){D.rem.on=true;save();let m='Salvo.';try{if('Notification' in window){const r=await Notification.requestPermission();m+=r==='granted'?' Avisos permitidos ✓':' Avisos bloqueados (ative em Ajustes > Notificações).'}else m+=' Instale na Tela de Início para permitir avisos.'}catch(e){m+=' Avisos indisponíveis aqui.'}
  $('#rs').textContent=m;sched()}
