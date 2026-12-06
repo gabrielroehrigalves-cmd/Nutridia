@@ -117,6 +117,36 @@ function overHtml(t,lim){const c=calc();if(!c||t.k<=lim)return'';const E=t.k-lim
  SUG.map(a=>{const m=E/((a[1]-1)*w/60);return`<div class="it"><span><b>${a[0]}</b><br><span class="mut">${a[2]}</span></span><b>~${Math.round(m)} min</b></div>`}).join('')+gymHtml(E,w)+
  `<div class="warn">Valores do Compêndio de Atividades Físicas 2011 (MET), calculados com seu peso de ${w} kg. Na musculação o gasto é difícil de medir: o descanso entre as séries conta, e o gasto extra depois do treino (EPOC) é pequeno e incerto, então <b>não o contei</b>. É uma média: o gasto real varia de pessoa para pessoa. Não compense excessos com exercício exagerado. <b>Meça a glicemia antes e depois do exercício</b> e tenha carboidrato rápido à mão, pois treino pode causar hipoglicemia.</div></div>`}
 function overCheck(){const c=calc();if(!c)return;const t=tot(nowL().slice(0,10)),lim=c.kcal+exToday();if(t.k>lim){const E=t.k-lim;alert2('⚠️ Você passou do limite de hoje em <b>'+E+' kcal</b>. Veja na tela Hoje sugestões de atividade para compensar.');try{notify('Você passou do limite de calorias em '+E+' kcal. Veja sugestões de atividade no NutriDia.')}catch(e){}}}
+let labPhoto='';
+function pickLab(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,1100/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);labPhoto=c.toDataURL('image/jpeg',.8);$('#lbv').innerHTML='<img class="ph" src="'+labPhoto+'" style="max-height:120px">'};im.src=r.result};r.readAsDataURL(f)}
+async function labScan(){const st=$('#lbs');if(!D.ai.key){st.textContent='Falta a chave: Perfil > IA da foto. Ou preencha os campos à mão.';return}
+ if(!labPhoto){st.textContent='Tire a foto da tabela primeiro.';return}st.textContent='Lendo a tabela… ⏳';
+ const prompt='Leia a tabela nutricional desta embalagem. Responda SOMENTE JSON: {"produto":string,"porcao_g":number,"unidades_na_porcao":number|null,"kcal_porcao":number,"carb_g_porcao":number}. porcao_g é o peso/volume da porção em g ou ml. unidades_na_porcao é quantas unidades (biscoitos, fatias etc.) a porção tem, se a embalagem disser, senão null. Use os valores POR PORÇÃO. Se só houver por 100 g, use porcao_g=100.';
+ try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(D.ai.model)+':generateContent?key='+encodeURIComponent(D.ai.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:labPhoto.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',temperature:0}})});
+  if(r.status===429){st.textContent='Limite grátis do dia atingido. Preencha à mão.';return}if(!r.ok){st.textContent='Erro '+r.status+' (confira a chave/modelo).';return}
+  const j=await r.json();const o=JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join('').replace(/```json|```/g,''));
+  $('#ln').value=o.produto||'';$('#lpg').value=o.porcao_g||'';$('#lpu').value=o.unidades_na_porcao||'';$('#lk').value=o.kcal_porcao||'';$('#lc').value=o.carb_g_porcao||'';
+  st.textContent='Lido! Confira os números com a embalagem antes de adicionar.';labCalc()}
+ catch(e){st.textContent='Não consegui ler (sem internet ou foto ruim). Preencha à mão.'}}
+function labVals(){const g=i=>+$('#'+i).value||0;return{n:($('#ln').value||'Produto').trim(),pg:g('lpg'),pu:g('lpu'),k:g('lk'),c:g('lc'),q:g('lq'),m:$('#lm').value}}
+function labCalc(){const v=labVals(),o=$('#lr');let f=0;
+ if(v.m==='u'){if(!v.pu){o.textContent='Informe quantas unidades tem a porção.';return null}f=v.q/v.pu}else{if(!v.pg){o.textContent='Informe o peso da porção (g).';return null}f=v.q/v.pg}
+ const r={k:v.k*f,c:v.c*f};o.innerHTML=v.q?`Você comeu: <b>${Math.round(r.k)} kcal</b> · <b>${Math.round(r.c*10)/10} g</b> de carboidrato`:'';return r}
+function labAdd(){const v=labVals(),r=labCalc();if(!r||!v.q||!v.k)return alert2('Preencha calorias da porção e quanto você comeu.');
+ mealItems.push({f:v.n,m:v.m==='u'?v.q+' unid.':v.q+' g (balança)',q:1,kcal:r.k,carb:r.c});
+ if($('#lsv').checked&&v.pg){const m=[];if(v.pu)m.push(['unidade',v.k/v.pu,v.c/v.pu]);m.push(['grama',v.k/v.pg,v.c/v.pg]);F[v.n]=D.custom[v.n]=m;D.use[v.n]=(D.use[v.n]||0)+1;save()}
+ labPhoto='';$('#lbv').innerHTML='';showIts();$('#lbs').textContent='Adicionado ao prato ✓';window.scrollTo(0,document.body.scrollHeight)}
+function labHtml(){return`<div class="card"><h2>📋 Tabela nutricional</h2><div class="mut">Fotografe a tabela da embalagem (ou digite os números) e diga o que comeu: unidades ou gramas da balança.</div>
+ <label>📷 Foto da tabela</label><input type="file" accept="image/*" capture="environment" onchange="pickLab(this)"><div id="lbv"></div>
+ <button class="s" onclick="labScan()">🤖 Ler tabela com IA</button><div class="mut" id="lbs"></div>
+ <label>Produto</label><input id="ln" placeholder="ex: Biscoito recheado">
+ <div class="row"><div><label>Porção (g)</label><input id="lpg" type="number" inputmode="decimal" oninput="labCalc()"></div><div><label>Unidades na porção</label><input id="lpu" type="number" inputmode="decimal" oninput="labCalc()" placeholder="opcional"></div></div>
+ <div class="row"><div><label>kcal por porção</label><input id="lk" type="number" inputmode="decimal" oninput="labCalc()"></div><div><label>Carbo (g) por porção</label><input id="lc" type="number" inputmode="decimal" oninput="labCalc()"></div></div>
+ <h2 style="margin-top:14px">O que você comeu</h2>
+ <div class="row"><div><label>Quantidade</label><input id="lq" type="number" inputmode="decimal" oninput="labCalc()"></div><div><label>Medida</label><select id="lm" onchange="labCalc()"><option value="u">unidades</option><option value="g">gramas (balança)</option></select></div></div>
+ <div id="lr" style="margin-top:8px"></div>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--t)"><input type="checkbox" id="lsv" checked style="width:auto"> Salvar este produto na minha base (próxima vez sem foto)</label>
+ <button onclick="labAdd()">+ Adicionar ao prato</button></div>`}
 function updSum(){const c=calc();const ds=[...new Set(D.meals.map(m=>day(m.t)))];
  ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};D.sum[d]={k:t.k,c:t.c,g:c?c.tdee:o.g,mk:c?c.kcal:o.mk,mc:c?c.carb:o.mc}})}
 function purge(){updSum();const h=36e5;D.meals=D.meals.filter(m=>m.t>=iso(48*h));D.ex=D.ex.filter(e=>e.t>=iso(48*h));D.gl=D.gl.filter(g=>g.t>=iso(720*h))}
@@ -200,7 +230,7 @@ gli(){const L=[...D.gl].sort((a,b)=>a.t<b.t?1:-1).slice(0,15);
  <button onclick="addG()">Salvar registro</button></div>
  <div class="card"><h2>Últimos registros</h2>${L.map(g=>`<div class="it"><span><span class="tag" style="background:${col(g.v)}">${g.v}</span> ${g.u?'💉 '+g.u+'U '+(g.ty||''):''} <span class="mut">${g.c||''} ${g.n||''}</span></span><span class="mut">${fmtD(g.t)} <a href="#" onclick="del('gl','${g.id}');return false">✕</a></span></div>`).join('')||'<div class="mut">Vazio.</div>'}</div>`},
 ref(){const c=calc();
- return`<div class="card"><h2>🍽 Registrar alimento</h2>
+ return labHtml()+`<div class="card"><h2>🍽 Registrar alimento</h2>
  <label>Refeição</label><select id="mt">${['Café da manhã','Lanche manhã','Almoço','Lanche tarde','Jantar','Ceia','Outro'].map(x=>`<option>${x}</option>`).join('')}</select>
  <label>Data e hora <span style="color:var(--g)">(automático: hora do celular ao salvar; só preencha para corrigir)</span></label><input type="datetime-local" id="mtm">
  <label>📷 Foto do prato</label><input type="file" accept="image/*" capture="environment" id="ph" onchange="pickPh(this)">
@@ -288,7 +318,7 @@ function addG(){const v=+$('#gv').value,u=+$('#gu').value;if(!v&&!u)return alert
  render();if(m)alert2(m)}
 function alert2(m){const d=document.createElement('div');d.className='warn';d.style.cssText='position:fixed;top:60px;left:12px;right:12px;z-index:9;box-shadow:0 4px 14px #0004';d.innerHTML=m+'<button class="sm" style="margin-top:6px" onclick="this.parentNode.remove()">OK</button>';document.body.appendChild(d)}
 function del(k,i){D[k]=D[k].filter(x=>(x.id||x.id0)!==i);save();render()}
-function fdCh(){const f=$('#fd').value;$('#fm').innerHTML=F[f].map((m,i)=>`<option value="${i}">${m[0]} (${m[1]} kcal)</option>`).join('');$('#man').classList.toggle('hide',f!==OUT)}
+function fdCh(){const f=$('#fd').value;$('#fm').innerHTML=F[f].map((m,i)=>`<option value="${i}">${m[0]} (${Math.round(m[1]*10)/10} kcal)</option>`).join('');$('#man').classList.toggle('hide',f!==OUT)}
 function pickPh(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,800/im.width);c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);mealPhoto=c.toDataURL('image/jpeg',.7);$('#phv').innerHTML=`<img class="ph" src="${mealPhoto}">`};im.src=r.result};r.readAsDataURL(f)}
 async function aiPhoto(){const st=$('#ais');if(!D.ai.key){st.textContent='Falta a chave: vá em Perfil > IA da foto.';return}
  if(!mealPhoto){st.textContent='Tire ou escolha a foto primeiro.';return}
