@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NutriDia"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#1f8a5b"><title>NutriDia - Diabetes T1</title>
+<style>
+:root{--g:#1f8a5b;--bg:#f4f7f5;--c:#fff;--t:#1d2b25;--m:#6b7b73;--r:#d64545;--y:#e0a100;--b:#2f6fdb}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:84px}
+header{background:var(--g);color:#fff;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));font-weight:700;font-size:18px}
+main{padding:12px;max-width:560px;margin:auto}
+.card{background:var(--c);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+h2{margin:0 0 8px;font-size:17px}label{display:block;font-size:13px;color:var(--m);margin:8px 0 2px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cfd8d3;border-radius:10px;font:inherit;background:#fff}
+button{border:0;border-radius:10px;padding:12px 14px;font:inherit;font-weight:600;background:var(--g);color:#fff;width:100%;margin-top:10px}
+button.s{background:#e3ece7;color:var(--t)}button.sm{width:auto;padding:6px 10px;margin:0;font-size:13px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #dde;padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--m);border-radius:0;margin:0;padding:10px 2px;font-size:11px;font-weight:600}
+nav button.on{color:var(--g)}nav span{display:block;font-size:20px}
+.bar{height:12px;background:#e3ece7;border-radius:8px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--g)}
+.big{font-size:28px;font-weight:800}.mut{color:var(--m);font-size:13px}
+.it{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eef2ef;font-size:14px}
+.tag{font-size:11px;padding:2px 8px;border-radius:9px;color:#fff;font-weight:700}
+.warn{background:#fff6e0;border-left:4px solid var(--y);padding:8px;border-radius:8px;font-size:13px;margin-top:8px}
+img.ph{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-top:8px}
+.hide{display:none}
+</style></head><body>
+<header>🥗 NutriDia <span style="font-weight:400;font-size:13px">· controle T1 & carboidratos</span></header>
+<main id="v"></main>
+<nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s);const pad=n=>String(n).padStart(2,'0');
+const K='nutridia1';
+let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
+D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,h:[8,12,15,19]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.use=D.use||{};D.custom=D.custom||{};
+const iso=ms=>{const d=new Date(Date.now()-ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+function updSum(){const c=calc();const ds=[...new Set(D.meals.map(m=>day(m.t)))];
+ ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};D.sum[d]={k:t.k,c:t.c,g:c?c.tdee:o.g,mk:c?c.kcal:o.mk,mc:c?c.carb:o.mc}})}
+function purge(){updSum();const h=36e5;D.meals=D.meals.filter(m=>m.t>=iso(48*h));D.ex=D.ex.filter(e=>e.t>=iso(48*h));D.gl=D.gl.filter(g=>g.t>=iso(720*h))}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
+
+const nowL=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const day=s=>s.slice(0,10), tm=s=>s.slice(11,16);
+const fmtD=s=>s.slice(8,10)+'/'+s.slice(5,7)+' '+tm(s);
+// Alimentos: medidas [nome,kcal,carb g]
+const F={
+'Arroz branco':[['colher de chá',7,1.5],['colher de sopa',33,7],['colher grande (servir)',65,14],['escumadeira',156,34]],
+'Feijão':[['colher de sopa',15,3],['concha',77,14]],
+'Peito de frango grelhado':[['fatia',50,0],['filé / 1 peito',165,0]],
+'Carne bovina grelhada':[['fatia',70,0],['bife (100g)',220,0]],
+'Ovo cozido':[['unidade',78,0.6]],
+'Cheeseburger':[['metade',150,15],['unidade',300,30]],
+'Sushi / sashimi':[['peça sushi',45,7],['peça sashimi',30,0]],
+'Pizza':[['fatia',270,33]],
+'Macarrão cozido':[['colher de sopa',25,5],['escumadeira',200,40]],
+'Batata cozida':[['unidade média',90,21]],
+'Pão francês':[['metade',68,14],['unidade',135,28]],
+'Pão de forma':[['fatia',65,12]],
+'Queijo muçarela':[['fatia',70,0.5]],
+'Banana':[['unidade',90,23]],'Maçã':[['unidade',70,19]],
+'Salada (alface/tomate)':[['prato',25,5]],
+'Leite':[['copo 200ml',120,10]],'Iogurte natural':[['pote',70,5]],
+'Suco de laranja':[['copo',110,26]],'Refrigerante':[['lata',140,35]],
+'Açúcar':[['colher de chá',20,5],['colher de sopa',60,15]],
+'Azeite / óleo':[['colher de chá',40,0],['colher de sopa',120,0]],
+'Outro (digitar)':[['manual',0,0]]};Object.assign(F,D.custom);
+const OUT='Outro (digitar)';
+function foodOpts(){const all=Object.keys(F).filter(x=>x!==OUT);const fav=all.filter(x=>D.use[x]).sort((a,b)=>D.use[b]-D.use[a]).slice(0,8);
+ const rest=all.filter(x=>!fav.includes(x)).sort();const o=x=>`<option>${x}</option>`;
+ return(fav.length?`<optgroup label="⭐ Seus mais usados">${fav.map(x=>`<option value="${x}">${x} (${D.use[x]}x)</option>`).join('')}</optgroup>`:'')+`<optgroup label="Todos">${rest.map(o).join('')}</optgroup><option>${OUT}</option>`}
+let tab='hoje',mealItems=[],mealPhoto='';
+const P=()=>D.p;
+function calc(){const p=P();if(!p.w||!p.h||!p.a)return null;
+ const tmb=10*p.w+6.25*p.h-5*p.a+(p.s==='f'?-161:5);
+ const tdee=tmb*(+p.act||1.55);const def=+p.def||500;
+ const kcal=Math.max(p.s==='f'?1200:1500,Math.round(tdee-def));
+ const carb=Math.round(kcal*(+p.cp||40)/100/4);
+ const prot=Math.round(1.6*p.w);const wk=(def*7/7700).toFixed(2);const tdd=+p.tdd||0;
+ return{tmb:Math.round(tmb),tdee:Math.round(tdee),kcal,carb,prot,wk,imc:(p.w/((p.h/100)**2)).toFixed(1),lo:Math.round(tmb*0.9),hi:Math.round(tmb*1.1),icr:tdd?Math.round(500/tdd*10)/10:null,isf:tdd?Math.round(1800/tdd):null}}
+function tot(d){let k=0,c=0;D.meals.filter(m=>day(m.t)===d).forEach(m=>{k+=m.kcal;c+=m.carb});return{k:Math.round(k),c:Math.round(c)}}
+const col=g=>g<70?'var(--r)':g>180?'var(--y)':'var(--g)';
+function chart(list){if(!list.length)return'<div class="mut">Sem medições hoje.</div>';
+ const W=320,H=120,xs=list.map(g=>{const [h,m]=tm(g.t).split(':');return(+h*60+ +m)/1440*W});
+ const y=g=>H-Math.min(g,350)/350*H;
+ let s=`<svg viewBox="0 0 ${W} ${H+14}" width="100%"><rect x="0" y="${y(180)}" width="${W}" height="${y(70)-y(180)}" fill="#1f8a5b22"/>`;
+ list.forEach((g,i)=>{if(i)s+=`<line x1="${xs[i-1]}" y1="${y(list[i-1].v)}" x2="${xs[i]}" y2="${y(g.v)}" stroke="#999"/>`});
+ list.forEach((g,i)=>s+=`<circle cx="${xs[i]}" cy="${y(g.v)}" r="5" fill="${col(g.v)}"/>`);
+ return s+`<text x="0" y="${H+12}" font-size="10" fill="#888">0h</text><text x="${W-18}" y="${H+12}" font-size="10" fill="#888">24h</text></svg>`}
+const views={
+hoje(){const d=nowL().slice(0,10),c=calc(),t=tot(d);
+ const gl=D.gl.filter(g=>day(g.t)===d).sort((a,b)=>a.t<b.t?-1:1);
+ const ins=gl.reduce((a,g)=>a+(+g.u||0),0);
+ let h=`<div class="card"><h2>Hoje</h2>`;
+ if(c){const pk=Math.min(100,t.k/c.kcal*100),pc=Math.min(100,t.c/c.carb*100);
+  h+=`<div class="big">${t.k} <span class="mut">/ ${c.kcal} kcal</span></div><div class="bar"><i style="width:${pk}%;${t.k>c.kcal?'background:var(--r)':''}"></i></div>
+  <div class="big">${t.c} g <span class="mut">/ ${c.carb} g carboidratos</span></div><div class="bar"><i style="width:${pc}%;${t.c>c.carb?'background:var(--r)':''}"></i></div>`}
+ else h+=`<div class="warn">Preencha seu <b>Perfil</b> para calcular suas metas.</div>`;
+ h+=`<div class="mut">Insulina hoje: <b>${ins} U</b> · Restam: ${c?Math.max(0,c.kcal-t.k)+' kcal / '+Math.max(0,c.carb-t.c)+' g carb':'-'}</div></div>
+ <div class="card"><h2>Glicemia de hoje</h2>${chart(gl.map(g=>({t:g.t,v:+g.v})))}</div>
+ <div class="card"><h2>Linha do tempo</h2><div class="mut">Comidas e esportes ficam 48h · glicemia e insulina 30 dias.</div>`;
+ const ev=[...D.gl.filter(g=>day(g.t)===d).map(g=>({t:g.t,x:`🩸 <b>${g.v}</b> mg/dL ${g.u?'· 💉 '+g.u+'U '+(g.ty||''):''} ${g.n||''}`})),
+  ...D.meals.filter(m=>day(m.t)===d).map(m=>({t:m.t,x:`🍽 <b>${m.type}</b> · ${Math.round(m.kcal)} kcal · ${Math.round(m.carb)}g carb<br><span class="mut">${m.items.map(i=>i.q+'x '+i.m+' '+i.f).join(', ')}</span>`})),
+  ...D.ex.filter(e=>day(e.t)===d).map(e=>({t:e.t,x:`🏃 <b>${e.type}</b> ${e.dur}min · antes ${e.gb||'-'} → depois ${e.ga||'-'} ${e.drop==='sim'?'⚠️ abaixou':''}`}))].sort((a,b)=>a.t<b.t?-1:1);
+ h+=ev.length?ev.map(e=>`<div class="it"><span>${e.x}</span><span class="mut">${tm(e.t)}</span></div>`).join(''):'<div class="mut">Nada registrado ainda.</div>';
+ return h+'</div>'},
+gli(){const L=[...D.gl].sort((a,b)=>a.t<b.t?1:-1).slice(0,15);
+ return`<div class="card"><h2>🩸 Glicemia & Insulina</h2><div class="mut">Registre a qualquer hora, dentro ou fora das refeições.</div>
+ <label>Data e hora <span style="color:var(--g)">(automático: hora do celular ao salvar; só preencha para corrigir)</span></label><input type="datetime-local" id="gt">
+ <div class="row"><div><label>Glicemia (mg/dL)</label><input id="gv" type="number" inputmode="numeric"></div>
+ <div><label>Insulina (U)</label><input id="gu" type="number" step="0.5" inputmode="decimal"></div></div>
+ <label>Tipo de insulina</label><select id="gty"><option value="">—</option><option>Rápida/Ultrarrápida</option><option>Basal (lenta)</option><option>Correção</option><option>Bolus da refeição</option></select>
+ <label>Contexto</label><select id="gc"><option>Jejum</option><option>Antes da refeição</option><option>Após refeição</option><option>Ao deitar</option><option>Madrugada</option><option>Sintomas / outro</option></select>
+ <label>Observação</label><input id="gn" placeholder="ex: tontura, correção, hipo tratada">
+ <button onclick="addG()">Salvar registro</button></div>
+ <div class="card"><h2>Últimos registros</h2>${L.map(g=>`<div class="it"><span><span class="tag" style="background:${col(g.v)}">${g.v}</span> ${g.u?'💉 '+g.u+'U '+(g.ty||''):''} <span class="mut">${g.c||''} ${g.n||''}</span></span><span class="mut">${fmtD(g.t)} <a href="#" onclick="del('gl','${g.id}');return false">✕</a></span></div>`).join('')||'<div class="mut">Vazio.</div>'}</div>`},
+ref(){const c=calc();
+ return`<div class="card"><h2>🍽 Registrar alimento</h2>
+ <label>Refeição</label><select id="mt">${['Café da manhã','Lanche manhã','Almoço','Lanche tarde','Jantar','Ceia','Outro'].map(x=>`<option>${x}</option>`).join('')}</select>
+ <label>Data e hora <span style="color:var(--g)">(automático: hora do celular ao salvar; só preencha para corrigir)</span></label><input type="datetime-local" id="mtm">
+ <label>📷 Foto do prato</label><input type="file" accept="image/*" capture="environment" id="ph" onchange="pickPh(this)">
+ <div id="phv"></div>
+ <div class="warn" id="aiw">Busca de calorias: o app procura <b>primeiro nos seus alimentos salvos</b> (⭐ mais usados no topo). A busca por foto na internet ainda não está ligada.</div>
+ <label>Alimento</label><select id="fd" onchange="fdCh()">${foodOpts()}</select>
+ <div class="row"><div><label>Quantidade</label><input id="fq" type="number" step="0.5" value="1" inputmode="decimal"></div>
+ <div style="flex:2"><label>Medida</label><select id="fm"></select></div></div>
+ <div id="man" class="row hide"><div style="flex:2"><label>Nome (fica salvo no app)</label><input id="mn"></div><div><label>kcal</label><input id="mk" type="number"></div><div><label>carb (g)</label><input id="mc" type="number"></div></div>
+ <button class="s" onclick="addIt()">+ Adicionar ao prato</button>
+ <div id="its"></div>
+ <button onclick="saveMeal()">Salvar refeição</button></div>`},
+esp(){const L=[...D.ex].sort((a,b)=>a.t<b.t?1:-1).slice(0,8);
+ return`<div class="card"><h2>🏃 Atividade física</h2>
+ <label>Atividade</label><input id="et" placeholder="Caminhada, musculação, corrida…">
+ <div class="row"><div><label>Início <span style="color:var(--g)">(auto)</span></label><input type="datetime-local" id="etm"></div><div><label>Duração (min)</label><input id="ed" type="number"></div></div>
+ <h2 style="margin-top:14px">Antes</h2>
+ <div class="row"><div><label>Glicemia antes</label><input id="egb" type="number"></div><div><label>Insulina antes (U)</label><input id="eib" type="number" step="0.5"></div></div>
+ <div class="row"><div style="flex:2"><label>O que comi antes</label><input id="efb"></div><div><label>Carb (g)</label><input id="ecb" type="number"></div></div>
+ <h2 style="margin-top:14px">Durante</h2>
+ <div class="row"><div><label>Glicemia durante</label><input id="egd" type="number"></div><div><label>Insulina durante (U)</label><input id="eid" type="number" step="0.5"></div></div>
+ <div class="row"><div style="flex:2"><label>O que comi durante</label><input id="efd" placeholder="gel, suco, bala…"></div><div><label>Carb (g)</label><input id="ecd" type="number"></div></div>
+ <label>A glicemia abaixou?</label><select id="edr"><option value="não">Não</option><option value="sim">Sim, abaixou</option><option value="hipo">Hipoglicemia (&lt;70)</option></select>
+ <h2 style="margin-top:14px">Depois</h2>
+ <div class="row"><div><label>Glicemia depois</label><input id="ega" type="number"></div><div><label>Insulina depois (U)</label><input id="eia" type="number" step="0.5"></div></div>
+ <div class="row"><div style="flex:2"><label>O que comi depois</label><input id="efa"></div><div><label>Carb (g)</label><input id="eca" type="number"></div></div>
+ <label>Observações</label><textarea id="en" rows="2"></textarea>
+ <button onclick="addE()">Salvar atividade</button></div>
+ <div class="card"><h2>Histórico</h2>${L.map(e=>`<div class="it"><span><b>${e.type}</b> ${e.dur||'?'}min<br><span class="mut">glic: ${e.gb||'-'} → ${e.gd||'-'} → ${e.ga||'-'} · insulina ${e.ib||0}/${e.id||0}/${e.ia||0}U ${e.drop!=='não'?'· ⚠️ '+e.drop:''}</span></span><span class="mut">${fmtD(e.t)} <a href="#" onclick="del('ex','${e.id0}');return false">✕</a></span></div>`).join('')||'<div class="mut">Vazio.</div>'}</div>`},
+dias(){updSum();save();const L=Object.keys(D.sum).sort().reverse();
+ const bal=d=>d.g?d.g-d.k:null;
+ const w=L.slice(0,7).map(k=>bal(D.sum[k])).filter(x=>x!==null);const sw=w.reduce((a,b)=>a+b,0);
+ let h=`<div class="card"><h2>📅 Resumo dos dias</h2><div class="mut">Guarda só o total de cada dia (sem os alimentos). <b>Gasto</b> = o que seu corpo queima no dia. <b>Ingerido</b> = o que você comeu.</div>`;
+ if(w.length)h+=`<div class="big" style="color:${sw>=0?'var(--g)':'var(--r)'}">${sw>=0?'+':''}${Math.round(sw)} kcal</div><div class="mut">saldo dos últimos ${w.length} dias · ${sw>=0?'comeu menos do que gastou 👍 (~'+(sw/7700).toFixed(2)+' kg a menos)':'comeu mais do que gastou ⚠️'}</div>`;
+ h+='</div>';
+ h+=L.length?L.map(k=>{const d=D.sum[k],b=bal(d),ok=b!==null&&b>=0,cok=d.mc?d.c<=d.mc:null;
+  return`<div class="card"><div class="it" style="border:0"><b>${k.slice(8)}/${k.slice(5,7)}/${k.slice(0,4)}</b><span class="tag" style="background:${b===null?'#999':ok?'var(--g)':'var(--r)'}">${b===null?'sem perfil':ok?'POSITIVO':'NEGATIVO'}</span></div>
+  <div class="it"><span>Gasto do dia</span><b>${d.g||'-'} kcal</b></div><div class="it"><span>Ingerido</span><b>${d.k} kcal</b></div>
+  <div class="it"><span>Saldo</span><b style="color:${ok?'var(--g)':'var(--r)'}">${b===null?'-':(b>=0?'+':'')+Math.round(b)+' kcal ('+(ok?'abaixo':'acima')+')'}</b></div>
+  <div class="it"><span>Meta de calorias</span><b>${d.mk||'-'} kcal ${d.mk?(d.k<=d.mk?'✅':'❌'):''}</b></div>
+  <div class="it" style="border:0"><span>Carboidratos</span><b>${d.c} g / ${d.mc||'-'} g ${cok===null?'':cok?'✅':'❌'}</b></div></div>`}).join(''):'<div class="card mut">Ainda sem dias registrados. Salve uma refeição para começar.</div>';
+ return h},
+per(){const p=P(),c=calc(),r=D.rem;
+ return`<div class="card"><h2>👤 Perfil</h2>
+ <div class="row"><div><label>Sexo</label><select id="ps"><option value="m" ${p.s==='m'?'selected':''}>Masculino</option><option value="f" ${p.s==='f'?'selected':''}>Feminino</option></select></div><div><label>Idade</label><input id="pa" type="number" value="${p.a||''}"></div></div>
+ <div class="row"><div><label>Peso (kg)</label><input id="pw" type="number" step="0.1" value="${p.w||''}"></div><div><label>Altura (cm)</label><input id="ph2" type="number" value="${p.h||''}"></div></div>
+ <div class="row"><div><label>Peso meta (kg)</label><input id="pm" type="number" step="0.1" value="${p.m||''}"></div><div><label>Déficit (kcal/dia)</label><input id="pd" type="number" value="${p.def||500}"></div></div>
+ <label>Atividade</label><select id="pact">${[[1.4,'Sedentário (PAL 1,40)'],[1.55,'Levemente ativo (PAL 1,55)'],[1.75,'Moderadamente ativo (PAL 1,75)'],[2.0,'Muito ativo (PAL 2,00)']].map(a=>`<option value="${a[0]}" ${(p.act||1.55)==a[0]?'selected':''}>${a[1]}</option>`).join('')}</select>
+ <div class="row"><div><label>% kcal em carboidrato</label><input id="pcp" type="number" value="${p.cp||40}"></div><div><label>Relação insulina:carb (1U p/ X g)</label><input id="pir" type="number" value="${p.ir||''}"></div></div>
+ <label>Dose total diária de insulina (soma basal + rápida, em U) — opcional</label><input id="ptdd" type="number" value="${p.tdd||''}">
+ <div class="row"><div><label>Fator de sensibilidade (1U baixa X mg/dL)</label><input id="pfs" type="number" value="${p.fs||''}"></div><div><label>Glicemia alvo</label><input id="pal" type="number" value="${p.al||120}"></div></div>
+ <button onclick="saveP()">Salvar e calcular metas</button></div>
+ ${c?`<div class="card"><h2>🎯 Suas metas</h2><div class="it"><span>IMC</span><b>${c.imc}</b></div><div class="it"><span>Metabolismo basal (Mifflin-St Jeor)</span><b>${c.tmb} kcal <span class="mut">(±10%: ${c.lo}–${c.hi})</span></b></div><div class="it"><span>Gasto diário total</span><b>${c.tdee} kcal</b></div><div class="it"><span>Meta de calorias</span><b>${c.kcal} kcal</b></div><div class="it"><span>Meta de carboidratos</span><b>${c.carb} g/dia</b></div><div class="it"><span>Proteína sugerida</span><b>${c.prot} g/dia</b></div><div class="it"><span>Perda inicial estimada</span><b>~${c.wk} kg/semana</b></div>
+ ${p.m&&p.w>p.m?`<div class="it"><span>Tempo até a meta</span><b>~${Math.ceil((p.w-p.m)/c.wk)} semanas</b></div>`:''}
+ ${c.icr?`<div class="it"><span>Ponto de partida: 1 U cobre (regra 500)</span><b>${c.icr} g carb</b></div><div class="it"><span>Ponto de partida: 1 U baixa (regra 1800)</span><b>${c.isf} mg/dL</b></div>`:''}
+ <div class="warn"><b>Base científica:</b> metabolismo basal pela equação de Mifflin-St Jeor (a mais precisa em revisão sistemática, mas com erro individual de até ~10%); gasto diário = basal × PAL (FAO/OMS/UNU 2001: sedentário 1,40–1,69; ativo 1,70–1,99; muito ativo 2,00–2,40). A perda de peso real costuma ser <b>menor</b> que a calculada ao longo dos meses (o corpo se adapta; a regra de 7700 kcal/kg só vale no começo). Ajuste a meta pela sua balança a cada 2-3 semanas.</div>
+ <div class="warn">Estimativas gerais. Doses de insulina e metas devem ser confirmadas com seu endocrinólogo/nutricionista. Nunca use este app como única base para dosar insulina.</div></div>`:''}
+ <div class="card"><h2>🔔 Lembretes</h2><div class="mut">Horários para lembrar de registrar comida e glicemia.</div>
+ <label>Horários (separe por vírgula)</label><input id="rh" value="${r.h.join(',')}">
+ <button class="s" onclick="saveR()">Ativar lembretes</button><div id="rs" class="mut"></div></div>`}};
+function render(){$('#v').innerHTML=views[tab]();
+ $('#nav').innerHTML=[['hoje','🏠','Hoje'],['gli','🩸','Glicemia'],['ref','🍽','Comida'],['esp','🏃','Esporte'],['dias','📅','Dias'],['per','👤','Perfil']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');
+ if(tab==='ref'){fdCh();showIts()}}
+function go(t){tab=t;render();scrollTo(0,0)}
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function addG(){const v=+$('#gv').value,u=+$('#gu').value;if(!v&&!u)return alert2('Informe glicemia ou insulina');
+ D.gl.push({id:id(),t:$('#gt').value||nowL(),v:v||'',u:u||'',ty:$('#gty').value,c:$('#gc').value,n:$('#gn').value});save();
+ let m='';const p=P();if(v&&v<70)m='⚠️ Glicemia baixa: trate com 15 g de carboidrato rápido e meça de novo em 15 min.';
+ else if(v>250)m='⚠️ Glicemia alta: confira cetonas se houver sintomas e siga a orientação do seu médico.';
+ if(v>(+p.al||120)&&p.fs)m+=` Sugestão de correção (confirme com seu médico): ${((v-p.al)/p.fs).toFixed(1)} U.`;
+ render();if(m)alert2(m)}
+function alert2(m){const d=document.createElement('div');d.className='warn';d.style.cssText='position:fixed;top:60px;left:12px;right:12px;z-index:9;box-shadow:0 4px 14px #0004';d.innerHTML=m+'<button class="sm" style="margin-top:6px" onclick="this.parentNode.remove()">OK</button>';document.body.appendChild(d)}
+function del(k,i){D[k]=D[k].filter(x=>(x.id||x.id0)!==i);save();render()}
+function fdCh(){const f=$('#fd').value;$('#fm').innerHTML=F[f].map((m,i)=>`<option value="${i}">${m[0]} (${m[1]} kcal)</option>`).join('');$('#man').classList.toggle('hide',f!==OUT)}
+function pickPh(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,500/im.width);c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);mealPhoto=c.toDataURL('image/jpeg',.6);$('#phv').innerHTML=`<img class="ph" src="${mealPhoto}">`};im.src=r.result};r.readAsDataURL(f)}
+function addIt(){const f=$('#fd').value,q=+$('#fq').value||1;let m,k,c;
+ if(f===OUT){const nm=($('#mn').value||'Outro').trim();k=+$('#mk').value||0;c=+$('#mc').value||0;
+  F[nm]=D.custom[nm]=[['porção',k,c]];D.use[nm]=(D.use[nm]||0)+1;mealItems.push({f:nm,m:'porção',q:1,kcal:k,carb:c})}
+ else{const x=F[f][+$('#fm').value];D.use[f]=(D.use[f]||0)+1;mealItems.push({f,m:x[0],q,kcal:x[1]*q,carb:x[2]*q})}
+ save();
+ showIts()}
+function prompt2(){return'Outro'}
+function showIts(){const k=mealItems.reduce((a,i)=>a+i.kcal,0),c=mealItems.reduce((a,i)=>a+i.carb,0);
+ $('#its').innerHTML=mealItems.map((i,n)=>`<div class="it"><span>${i.q}x ${i.m} de ${i.f}</span><span>${Math.round(i.kcal)} kcal · ${Math.round(i.carb)}g <a href="#" onclick="mealItems.splice(${n},1);showIts();return false">✕</a></span></div>`).join('')+(mealItems.length?`<div class="it"><b>Total</b><b>${Math.round(k)} kcal · ${Math.round(c)} g carb</b></div>${P().ir?`<div class="mut">Sugestão de insulina p/ carbo: ${(c/P().ir).toFixed(1)} U (confirme com seu médico)</div>`:''}`:'')}
+function saveMeal(){if(!mealItems.length)return alert2('Adicione pelo menos um alimento.');
+ D.meals.push({id:id(),t:$('#mtm').value||nowL(),type:$('#mt').value,items:mealItems,kcal:mealItems.reduce((a,i)=>a+i.kcal,0),carb:mealItems.reduce((a,i)=>a+i.carb,0),photo:mealPhoto});
+ mealItems=[];mealPhoto='';updSum();save();go('hoje')}
+function addE(){const g=i=>$('#'+i).value;
+ D.ex.push({id0:id(),t:g('etm')||nowL(),type:g('et')||'Atividade',dur:g('ed'),gb:g('egb'),ib:g('eib'),fb:g('efb'),cb:g('ecb'),gd:g('egd'),id:g('eid'),fd:g('efd'),cd:g('ecd'),drop:g('edr'),ga:g('ega'),ia:g('eia'),fa:g('efa'),ca:g('eca'),n:g('en')});
+ save();let m='';if(g('edr')==='hipo'||+g('ega')&&+g('ega')<70)m='Houve baixa: da próxima vez considere comer carboidrato antes ou reduzir a insulina (converse com seu médico).';
+ go('hoje');if(m)alert2(m)}
+function saveP(){const g=i=>$('#'+i).value;D.p={s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp'),ir:+g('pir'),fs:+g('pfs'),al:+g('pal'),tdd:+g('ptdd')};save();render()}
+let timers=[];
+async function saveR(){D.rem.h=$('#rh').value.split(',').map(x=>+x.trim()).filter(x=>x>=0&&x<24);D.rem.on=true;save();
+ let s='Lembretes salvos.';try{if('Notification' in window){const r=await Notification.requestPermission();s+=r==='granted'?' Notificações permitidas ✓':' Notificações bloqueadas.'}else s+=' Este ambiente não permite notificações (no celular instalado funciona).'}catch(e){s+=' Notificações indisponíveis aqui.'}
+ $('#rs').textContent=s;sched()}
+function sched(){timers.forEach(clearInterval);timers=[];if(!D.rem.on)return;let last='';
+ timers.push(setInterval(()=>{const d=new Date(),k=d.getHours()+':'+d.getMinutes();if(d.getMinutes()===0&&D.rem.h.includes(d.getHours())&&last!==k){last=k;
+  try{new Notification('NutriDia',{body:'Hora de registrar sua comida e glicemia 🥗🩸'})}catch(e){}}},30000))}
+purge();save();render();sched();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
