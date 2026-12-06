@@ -290,10 +290,11 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="warn"><b>Base científica:</b> metabolismo basal pela equação de Mifflin-St Jeor (a mais indicada para sobrepeso/obesidade; erro individual possível de ~10%). Gasto diário = basal × PAL (relatório FAO/OMS/UNU 2001: sedentário 1,40–1,69, no próprio relatório ~1,55; 1 h/dia de exercício moderado/intenso leva a ~1,75; ativo 1,70–1,99; muito ativo 2,00–2,40). A perda real costuma ficar <b>abaixo</b> da calculada com o tempo: ajuste a meta pela balança a cada 2-3 semanas. O diabetes <b>não entra</b> no cálculo: a glicemia é só acompanhamento.</div>
  <div class="warn">Estimativas gerais. Doses de insulina e metas devem ser confirmadas com seu endocrinólogo/nutricionista. Nunca use este app como única base para dosar insulina.</div></div>`:''}
  ${hallHtml()}
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 9. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><div id="aisv" class="mut"></div></div>
- <div class="card"><h2>🔔 Lembretes <span class="mut">(versão 8)</span></h2><div class="mut">Edite horários e mensagens. Com o app aberto, avisa na hora. Para avisar <b>com o app fechado</b>, use o botão do Calendário abaixo.</div>
+ <div class="card"><h2>🔔 Lembretes <span class="mut">(versão 9)</span></h2><div class="mut">Edite horários e mensagens. Com o app aberto, avisa na hora. Para avisar <b>com o app fechado</b>, use o botão do Calendário abaixo.</div>
  ${r.list.map((x,i)=>`<div class="row" style="margin-top:8px"><input type="time" value="${x.h}" onchange="D.rem.list[${i}].h=this.value;save()" style="max-width:110px"><input value="${x.t.replace(/"/g,'&quot;')}" onchange="D.rem.list[${i}].t=this.value;save()"><button class="sm" style="background:var(--r);flex:0 0 auto" onclick="D.rem.list.splice(${i},1);save();render()">✕</button></div>`).join('')}
  <button class="s" onclick="D.rem.list.push({h:'12:00',t:'Registre sua comida e glicemia'});save();render()">+ Novo lembrete</button>
  <button onclick="saveR()">Ativar avisos (app aberto)</button><div id="rs" class="mut"></div>
@@ -353,6 +354,7 @@ function saveP(){const g=i=>$('#'+i).value;let hh=+g('ph2');if(hh>0&&hh<3)hh=Mat
  if(!(hh>=100&&hh<=250))return alert2('Altura inválida. Digite em <b>centímetros</b> (ex: 175).');
  if(!(+g('pw')>=30&&+g('pw')<=400))return alert2('Peso inválido (kg).');if(!(+g('pa')>=10&&+g('pa')<=100))return alert2('Idade inválida.');
  $('#ph2').value=hh;D.p={palAdj:D.p.palAdj,auto:$('#pauto').checked,addEx:$('#paddex').checked,s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp')};save();render()}
+async function forceUpdate(){try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.href=location.pathname+'?u='+Date.now()}
 let timers=[];
 async function saveR(){D.rem.on=true;save();let m='Salvo.';try{if('Notification' in window){const r=await Notification.requestPermission();m+=r==='granted'?' Avisos permitidos ✓':' Avisos bloqueados (ative em Ajustes > Notificações).'}else m+=' Instale na Tela de Início para permitir avisos.'}catch(e){m+=' Avisos indisponíveis aqui.'}
  $('#rs').textContent=m;sched()}
@@ -369,5 +371,5 @@ function icsText(bump){const d=new Date(),td=d.getFullYear()+pad(d.getMonth()+1)
 function icsUrl(b){return'data:text/calendar;charset=utf8,'+encodeURIComponent(icsText(b))}
 async function shareIcs(){const st=$('#shs');st.textContent='Preparando…';const f=new File([icsText(true)],'nutridia-lembretes.ics',{type:'text/calendar'});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Lembretes NutriDia'});st.textContent='Na tela que abriu, escolha Salvar em Arquivos. Depois abra o arquivo em Arquivos e toque em Adicionar Tudo.'}else st.textContent='Seu iPhone não liberou o compartilhamento aqui. Use o botão cinza abaixo.'}catch(e){st.textContent='Erro: '+(e&&e.name||'desconhecido')+'. Me envie esta mensagem.'}}
-purge();save();render();sched();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+purge();save();render();sched();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
