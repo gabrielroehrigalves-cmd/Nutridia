@@ -31,18 +31,18 @@ img.ph{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-to
 const $=s=>document.querySelector(s);const pad=n=>String(n).padStart(2,'0');
 const K='nutridia1';
 let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
-D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,list:[]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.rem=D.rem||{on:false};if(!D.rem.list||!D.rem.list.length)D.rem.list=(D.rem.h||[8,12,15,19]).map(h=>({h:pad(h)+':00',t:h<11?'Bom dia! Meça a glicemia e registre o café 🥗':'Hora de registrar sua comida e glicemia 🩸'}));D.use=D.use||{};D.wt=D.wt||[];D.ai=D.ai||{key:'',model:'gemini-flash-latest'};D.custom=D.custom||{};
+D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,list:[]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.rem=D.rem||{on:false};if(!D.rem.list||!D.rem.list.length)D.rem.list=(D.rem.h||[8,12,15,19]).map(h=>({h:pad(h)+':00',t:h<11?'Bom dia! Meça a glicemia e registre o café 🥗':'Hora de registrar sua comida e glicemia 🩸'}));D.use=D.use||{};D.wt=D.wt||[];if(D.p&&D.p.h>0&&D.p.h<3)D.p.h=Math.round(D.p.h*100);D.ai=D.ai||{key:'',model:'gemini-flash-latest'};D.custom=D.custom||{};
 const iso=ms=>{const d=new Date(Date.now()-ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 function simH(p,w0,pal,eiK,days,goal){const kj=4.184,H=p.h/100,lnb=Math.log(w0/H/H);
  const F0=w0/100*(0.14*p.a+(p.s==='f'?39.96*lnb-102.01:37.31*lnb-103.94));
- let F=F0,L=w0-F0;const tmb=10*w0+6.25*p.h-5*p.a+(p.s==='f'?-161:5),rmr=tmb*kj,EI0=rmr*pal,EI=eiK*kj;
+ const Fc=Math.min(w0*0.6,Math.max(w0*0.05,F0));let F=Fc,L=w0-Fc;const tmb=10*w0+6.25*p.h-5*p.a+(p.s==='f'?-161:5),rmr=tmb*kj,EI0=rmr*pal,EI=eiK*kj;
  const gF=13,gL=92,eF=750,eL=960,rF=39500,rL=7600,bT=0.1,bA=0.14,tA=14,C=10.4*rL/rF;
  const dl=((1-bT)*pal-1)*rmr/w0,K=rmr-gF*F-gL*L,dEI=EI-EI0;let AT=0,reach=null;const pts=[w0];
  for(let d=1;d<=days;d++){const BW=F+L,pp=C/(C+F),k=pp*eL/rL+(1-pp)*eF/rF;
   const EE=(K+gF*F+gL*L+dl*BW+bT*EI+AT+EI*k)/(1+k);
   F+=(1-pp)*(EI-EE)/rF;L+=pp*(EI-EE)/rL;AT+=(bA*dEI-AT)/tA;
   if(d%7===0)pts.push(F+L);if(reach===null&&goal&&F+L<=goal)reach=d}
- return{pts,reach,F0:F0/w0*100,end:F+L}}
+ return{pts,reach,F0:Fc/w0*100,end:F+L}}
 function hall(){const p=P(),c=calc();if(!c||!p.w||!p.h||!p.a)return null;return simH(p,p.w,effPal(),c.kcal,1095,p.m)}
 const ms=t=>new Date(t).getTime();
 function calib(){const p=P();if(!p.h||!p.a||!p.s)return null;const L=[...D.wt].sort((a,b)=>a.t<b.t?-1:1);if(L.length<2)return{need:'registre pelo menos 2 pesagens'};
@@ -273,7 +273,10 @@ function addE(){const g=i=>$('#'+i).value;
  D.ex.push({id0:id(),t:g('etm')||nowL(),type:g('et')||'Atividade',dur:g('ed'),gb:g('egb'),ib:g('eib'),fb:g('efb'),cb:g('ecb'),gd:g('egd'),id:g('eid'),fd:g('efd'),cd:g('ecd'),drop:g('edr'),ga:g('ega'),ia:g('eia'),fa:g('efa'),ca:g('eca'),n:g('en')});
  save();let m='';if(g('edr')==='hipo'||+g('ega')&&+g('ega')<70)m='Houve baixa: da próxima vez considere comer carboidrato antes ou reduzir a insulina (converse com seu médico).';
  go('hoje');if(m)alert2(m)}
-function saveP(){const g=i=>$('#'+i).value;D.p={palAdj:D.p.palAdj,auto:$('#pauto').checked,s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp')};save();render()}
+function saveP(){const g=i=>$('#'+i).value;let hh=+g('ph2');if(hh>0&&hh<3)hh=Math.round(hh*100);
+ if(!(hh>=100&&hh<=250))return alert2('Altura inválida. Digite em <b>centímetros</b> (ex: 175).');
+ if(!(+g('pw')>=30&&+g('pw')<=400))return alert2('Peso inválido (kg).');if(!(+g('pa')>=10&&+g('pa')<=100))return alert2('Idade inválida.');
+ $('#ph2').value=hh;D.p={palAdj:D.p.palAdj,auto:$('#pauto').checked,s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp')};save();render()}
 let timers=[];
 async function saveR(){D.rem.on=true;save();let m='Salvo.';try{if('Notification' in window){const r=await Notification.requestPermission();m+=r==='granted'?' Avisos permitidos ✓':' Avisos bloqueados (ative em Ajustes > Notificações).'}else m+=' Instale na Tela de Início para permitir avisos.'}catch(e){m+=' Avisos indisponíveis aqui.'}
  $('#rs').textContent=m;sched()}
