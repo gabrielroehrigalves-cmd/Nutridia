@@ -293,7 +293,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><div id="aisv" class="mut"></div></div>
- <div class="card"><h2>🔔 Lembretes <span class="mut">(versão 7)</span></h2><div class="mut">Edite horários e mensagens. Com o app aberto, avisa na hora. Para avisar <b>com o app fechado</b>, use o botão do Calendário abaixo.</div>
+ <div class="card"><h2>🔔 Lembretes <span class="mut">(versão 8)</span></h2><div class="mut">Edite horários e mensagens. Com o app aberto, avisa na hora. Para avisar <b>com o app fechado</b>, use o botão do Calendário abaixo.</div>
  ${r.list.map((x,i)=>`<div class="row" style="margin-top:8px"><input type="time" value="${x.h}" onchange="D.rem.list[${i}].h=this.value;save()" style="max-width:110px"><input value="${x.t.replace(/"/g,'&quot;')}" onchange="D.rem.list[${i}].t=this.value;save()"><button class="sm" style="background:var(--r);flex:0 0 auto" onclick="D.rem.list.splice(${i},1);save();render()">✕</button></div>`).join('')}
  <button class="s" onclick="D.rem.list.push({h:'12:00',t:'Registre sua comida e glicemia'});save();render()">+ Novo lembrete</button>
  <button onclick="saveR()">Ativar avisos (app aberto)</button><div id="rs" class="mut"></div>
@@ -360,9 +360,12 @@ async function notify(t){try{const reg=await navigator.serviceWorker.getRegistra
 function sched(){timers.forEach(clearInterval);timers=[];if(!D.rem.on)return;let last='';
  timers.push(setInterval(()=>{const d=new Date(),k=pad(d.getHours())+':'+pad(d.getMinutes());if(last===k)return;last=k;D.rem.list.filter(x=>x.h===k).forEach(x=>notify(x.t))},20000))}
 function icsText(bump){const d=new Date(),td=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());if(!D.rem.start)D.rem.start=td;if(bump)D.rem.seq=(D.rem.seq||0)+1;const ds=D.rem.start,sq=D.rem.seq||0;if(bump)save();
- const ev=D.rem.list.map((x,i)=>{const t=x.h.replace(':','')+'00';const t2=pad(Math.min(23,+x.h.slice(0,2)))+x.h.slice(3,5)+'00';
- return`BEGIN:VEVENT\r\nUID:nutridia-lembrete-${i}@nutridia\r\nSEQUENCE:${sq}\r\nDTSTAMP:${td}T000000\r\nDTSTART:${ds}T${t}\r\nDURATION:PT5M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:NutriDia: ${x.t.replace(/[,;\n]/g,' ')}\r\nBEGIN:VALARM\r\nTRIGGER:PT0S\r\nACTION:DISPLAY\r\nDESCRIPTION:${x.t.replace(/[,;\n]/g,' ')}\r\nEND:VALARM\r\nEND:VEVENT\r\n`}).join('');
- return'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//NutriDia//PT\r\n'+ev+'END:VCALENDAR\r\n'}
+ const z=new Date(),stamp=z.getUTCFullYear()+pad(z.getUTCMonth()+1)+pad(z.getUTCDate())+'T'+pad(z.getUTCHours())+pad(z.getUTCMinutes())+pad(z.getUTCSeconds())+'Z';
+ const esc=t=>t.replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\n/g,' ');
+ const fold=l=>{const e=new TextEncoder(),o=[];let cur='',n=0;for(const ch of l){const b=e.encode(ch).length;if(n+b>74){o.push(cur);cur=' '+ch;n=1+b}else{cur+=ch;n+=b}}o.push(cur);return o.join('\r\n')};
+ const ev=D.rem.list.map((x,i)=>{const h=(x.h||'12:00').split(':'),t=pad(+h[0])+pad(+h[1])+'00';
+  return['BEGIN:VEVENT','UID:nutridia-lembrete-'+i+'@nutridia','SEQUENCE:'+sq,'DTSTAMP:'+stamp,'DTSTART:'+ds+'T'+t,'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:'+esc('NutriDia: '+x.t),'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:'+esc(x.t),'END:VALARM','END:VEVENT'].map(fold).join('\r\n')+'\r\n'}).join('');
+ return'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//NutriDia//PT\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:NutriDia\r\n'+ev+'END:VCALENDAR\r\n'}
 function icsUrl(b){return'data:text/calendar;charset=utf8,'+encodeURIComponent(icsText(b))}
 async function shareIcs(){const st=$('#shs');st.textContent='Preparando…';const f=new File([icsText(true)],'nutridia-lembretes.ics',{type:'text/calendar'});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Lembretes NutriDia'});st.textContent='Na tela que abriu, escolha Salvar em Arquivos. Depois abra o arquivo em Arquivos e toque em Adicionar Tudo.'}else st.textContent='Seu iPhone não liberou o compartilhamento aqui. Use o botão cinza abaixo.'}catch(e){st.textContent='Erro: '+(e&&e.name||'desconhecido')+'. Me envie esta mensagem.'}}
