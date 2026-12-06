@@ -31,7 +31,7 @@ img.ph{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-to
 const $=s=>document.querySelector(s);const pad=n=>String(n).padStart(2,'0');
 const K='nutridia1';
 let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
-D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,h:[8,12,15,19]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.use=D.use||{};D.custom=D.custom||{};
+D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,list:[]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.rem=D.rem||{on:false};if(!D.rem.list||!D.rem.list.length)D.rem.list=(D.rem.h||[8,12,15,19]).map(h=>({h:pad(h)+':00',t:h<11?'Bom dia! Meça a glicemia e registre o café 🥗':'Hora de registrar sua comida e glicemia 🩸'}));D.use=D.use||{};D.custom=D.custom||{};
 const iso=ms=>{const d=new Date(Date.now()-ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 function updSum(){const c=calc();const ds=[...new Set(D.meals.map(m=>day(m.t)))];
  ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};D.sum[d]={k:t.k,c:t.c,g:c?c.tdee:o.g,mk:c?c.kcal:o.mk,mc:c?c.carb:o.mc}})}
@@ -171,9 +171,12 @@ per(){const p=P(),c=calc(),r=D.rem;
  ${c.icr?`<div class="it"><span>Ponto de partida: 1 U cobre (regra 500)</span><b>${c.icr} g carb</b></div><div class="it"><span>Ponto de partida: 1 U baixa (regra 1800)</span><b>${c.isf} mg/dL</b></div>`:''}
  <div class="warn"><b>Base científica:</b> metabolismo basal pela equação de Mifflin-St Jeor (a mais precisa em revisão sistemática, mas com erro individual de até ~10%); gasto diário = basal × PAL (FAO/OMS/UNU 2001: sedentário 1,40–1,69; ativo 1,70–1,99; muito ativo 2,00–2,40). A perda de peso real costuma ser <b>menor</b> que a calculada ao longo dos meses (o corpo se adapta; a regra de 7700 kcal/kg só vale no começo). Ajuste a meta pela sua balança a cada 2-3 semanas.</div>
  <div class="warn">Estimativas gerais. Doses de insulina e metas devem ser confirmadas com seu endocrinólogo/nutricionista. Nunca use este app como única base para dosar insulina.</div></div>`:''}
- <div class="card"><h2>🔔 Lembretes</h2><div class="mut">Horários para lembrar de registrar comida e glicemia.</div>
- <label>Horários (separe por vírgula)</label><input id="rh" value="${r.h.join(',')}">
- <button class="s" onclick="saveR()">Ativar lembretes</button><div id="rs" class="mut"></div></div>`}};
+ <div class="card"><h2>🔔 Lembretes</h2><div class="mut">Edite horários e mensagens. Com o app aberto, avisa na hora. Para avisar <b>com o app fechado</b>, use o botão do Calendário abaixo.</div>
+ ${r.list.map((x,i)=>`<div class="row" style="margin-top:8px"><input type="time" value="${x.h}" onchange="D.rem.list[${i}].h=this.value;save()" style="max-width:110px"><input value="${x.t.replace(/"/g,'&quot;')}" onchange="D.rem.list[${i}].t=this.value;save()"><button class="sm" style="background:var(--r);flex:0 0 auto" onclick="D.rem.list.splice(${i},1);save();render()">✕</button></div>`).join('')}
+ <button class="s" onclick="D.rem.list.push({h:'12:00',t:'Registre sua comida e glicemia'});save();render()">+ Novo lembrete</button>
+ <button onclick="saveR()">Ativar avisos (app aberto)</button><div id="rs" class="mut"></div>
+ <a href="${icsUrl()}" onclick="this.href=icsUrl()" download="nutridia-lembretes.ics" style="display:block;text-align:center;background:var(--b);color:#fff;border-radius:10px;padding:12px;margin-top:10px;font-weight:600;text-decoration:none">📅 Enviar lembretes ao Calendário (funciona com app fechado)</a>
+ <div class="mut" style="margin-top:6px">Toque, escolha "Adicionar Tudo" no Calendário. Os alarmes tocam todo dia mesmo com o app fechado. Se mudar um texto aqui, apague os eventos antigos "NutriDia" do Calendário e envie de novo.</div></div>`}};
 function render(){$('#v').innerHTML=views[tab]();
  $('#nav').innerHTML=[['hoje','🏠','Hoje'],['gli','🩸','Glicemia'],['ref','🍽','Comida'],['esp','🏃','Esporte'],['dias','📅','Dias'],['per','👤','Perfil']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');
  if(tab==='ref'){fdCh();showIts()}}
@@ -207,11 +210,14 @@ function addE(){const g=i=>$('#'+i).value;
  go('hoje');if(m)alert2(m)}
 function saveP(){const g=i=>$('#'+i).value;D.p={s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp'),ir:+g('pir'),fs:+g('pfs'),al:+g('pal'),tdd:+g('ptdd')};save();render()}
 let timers=[];
-async function saveR(){D.rem.h=$('#rh').value.split(',').map(x=>+x.trim()).filter(x=>x>=0&&x<24);D.rem.on=true;save();
- let s='Lembretes salvos.';try{if('Notification' in window){const r=await Notification.requestPermission();s+=r==='granted'?' Notificações permitidas ✓':' Notificações bloqueadas.'}else s+=' Este ambiente não permite notificações (no celular instalado funciona).'}catch(e){s+=' Notificações indisponíveis aqui.'}
- $('#rs').textContent=s;sched()}
+async function saveR(){D.rem.on=true;save();let m='Salvo.';try{if('Notification' in window){const r=await Notification.requestPermission();m+=r==='granted'?' Avisos permitidos ✓':' Avisos bloqueados (ative em Ajustes > Notificações).'}else m+=' Instale na Tela de Início para permitir avisos.'}catch(e){m+=' Avisos indisponíveis aqui.'}
+ $('#rs').textContent=m;sched()}
+async function notify(t){try{const reg=await navigator.serviceWorker.getRegistration();if(reg)return reg.showNotification('NutriDia',{body:t,icon:'icon-180.png'})}catch(e){}try{new Notification('NutriDia',{body:t})}catch(e){}}
 function sched(){timers.forEach(clearInterval);timers=[];if(!D.rem.on)return;let last='';
- timers.push(setInterval(()=>{const d=new Date(),k=d.getHours()+':'+d.getMinutes();if(d.getMinutes()===0&&D.rem.h.includes(d.getHours())&&last!==k){last=k;
-  try{new Notification('NutriDia',{body:'Hora de registrar sua comida e glicemia 🥗🩸'})}catch(e){}}},30000))}
+ timers.push(setInterval(()=>{const d=new Date(),k=pad(d.getHours())+':'+pad(d.getMinutes());if(last===k)return;last=k;D.rem.list.filter(x=>x.h===k).forEach(x=>notify(x.t))},20000))}
+function icsUrl(){const d=new Date(),ds=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
+ const ev=D.rem.list.map((x,i)=>{const t=x.h.replace(':','')+'00';const t2=pad(Math.min(23,+x.h.slice(0,2)))+x.h.slice(3,5)+'00';
+ return`BEGIN:VEVENT\r\nUID:nutridia-${i}-${ds}@nutridia\r\nDTSTAMP:${ds}T000000\r\nDTSTART:${ds}T${t}\r\nDURATION:PT5M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:NutriDia: ${x.t.replace(/[,;\n]/g,' ')}\r\nBEGIN:VALARM\r\nTRIGGER:PT0S\r\nACTION:DISPLAY\r\nDESCRIPTION:${x.t.replace(/[,;\n]/g,' ')}\r\nEND:VALARM\r\nEND:VEVENT\r\n`}).join('');
+ return'data:text/calendar;charset=utf8,'+encodeURIComponent('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//NutriDia//PT\r\n'+ev+'END:VCALENDAR\r\n')}
 purge();save();render();sched();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
