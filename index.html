@@ -33,6 +33,27 @@ const K='nutridia1';
 let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
 D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,list:[]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.rem=D.rem||{on:false};if(!D.rem.list||!D.rem.list.length)D.rem.list=(D.rem.h||[8,12,15,19]).map(h=>({h:pad(h)+':00',t:h<11?'Bom dia! Meça a glicemia e registre o café 🥗':'Hora de registrar sua comida e glicemia 🩸'}));D.use=D.use||{};D.ai=D.ai||{key:'',model:'gemini-flash-latest'};D.custom=D.custom||{};
 const iso=ms=>{const d=new Date(Date.now()-ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+function hall(){const p=P(),c=calc();if(!c||!p.w||!p.h||!p.a)return null;
+ const kj=4.184,BW0=p.w,H=p.h/100,lnb=Math.log(BW0/H/H);
+ const F0=BW0/100*(0.14*p.a+(p.s==='f'?39.96*lnb-102.01:37.31*lnb-103.94));
+ let F=F0,L=BW0-F0;const rmr=c.tmb*kj,pal=+p.act||1.55,EI0=rmr*pal,EI=c.kcal*kj;
+ const gF=13,gL=92,eF=750,eL=960,rF=39500,rL=7600,bT=0.1,bA=0.14,tA=14,C=10.4*rL/rF;
+ const dl=((1-bT)*pal-1)*rmr/BW0,K=rmr-gF*F-gL*L,dEI=EI-EI0;let AT=0,reach=null;const pts=[BW0];
+ for(let d=1;d<=1095;d++){const BW=F+L,pp=C/(C+F),k=pp*eL/rL+(1-pp)*eF/rF;
+  const EE=(K+gF*F+gL*L+dl*BW+bT*EI+AT+EI*k)/(1+k);
+  F+=(1-pp)*(EI-EE)/rF;L+=pp*(EI-EE)/rL;AT+=(bA*dEI-AT)/tA;
+  if(d%7===0)pts.push(F+L);if(reach===null&&p.m&&F+L<=p.m)reach=d}
+ return{pts,reach,F0:F0/BW0*100}}
+function hallHtml(){const h=hall();if(!h)return'';const p=P(),pt=h.pts,W=300,Hh=90;
+ const mn=Math.min(...pt,p.m||1e9)-1,mx=Math.max(...pt)+1,xs=i=>i/(pt.length-1)*W,ys=v=>Hh-(v-mn)/(mx-mn)*Hh;
+ const line=pt.map((v,i)=>xs(i).toFixed(1)+','+ys(v).toFixed(1)).join(' ');
+ const goal=p.m?`<line x1="0" x2="${W}" y1="${ys(p.m)}" y2="${ys(p.m)}" stroke="#d64545" stroke-dasharray="4"/>`:'';
+ const at=w=>pt[w]?pt[w].toFixed(1)+' kg':'-';
+ let t=h.reach?`Meta de ${p.m} kg em ~<b>${Math.ceil(h.reach/7)} semanas</b> (~${(h.reach/30.4).toFixed(1)} meses).`:(p.m&&p.w>p.m?'Com essa meta de calorias o peso <b>estabiliza antes</b> do peso-meta: reduza calorias ou aumente a atividade.':'');
+ return`<div class="card"><h2>📉 Projeção de peso (modelo de Kevin Hall, NIH)</h2><svg viewBox="0 0 ${W} ${Hh}" width="100%" style="margin-top:6px">${goal}<polyline points="${line}" fill="none" stroke="#1f8a5b" stroke-width="2.5"/></svg>
+ <div class="it"><span>Em 4 semanas</span><b>${at(4)}</b></div><div class="it"><span>Em 12 semanas</span><b>${at(12)}</b></div><div class="it"><span>Em 26 semanas</span><b>${at(26)}</b></div><div class="it"><span>Em 52 semanas</span><b>${at(52)}</b></div>
+ <div class="it"><span>Gordura corporal estimada (equação de Jackson)</span><b>~${h.F0.toFixed(0)}%</b></div><p>${t}</p>
+ <div class="warn">Modelo dinâmico de Hall et al., <i>Lancet</i> 2011 (apêndice oficial do NIH): considera que o corpo gasta menos conforme você emagrece e se adapta à dieta. <b>Simplificação minha:</b> não incluí glicogênio/água, então as 1-2 primeiras semanas na balança podem cair mais rápido que o previsto. É uma média de população, não garante o seu resultado: compare com a balança a cada 2-3 semanas.</div></div>`}
 function updSum(){const c=calc();const ds=[...new Set(D.meals.map(m=>day(m.t)))];
  ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};D.sum[d]={k:t.k,c:t.c,g:c?c.tdee:o.g,mk:c?c.kcal:o.mk,mc:c?c.carb:o.mc}})}
 function purge(){updSum();const h=36e5;D.meals=D.meals.filter(m=>m.t>=iso(48*h));D.ex=D.ex.filter(e=>e.t>=iso(48*h));D.gl=D.gl.filter(g=>g.t>=iso(720*h))}
@@ -164,11 +185,12 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label>Atividade</label><select id="pact">${[[1.55,'Sedentário: sem exercício regular (PAL 1,55)'],[1.65,'Leve: exercício 3-4x/semana (PAL 1,65)'],[1.75,'Ativo: ~1h/dia de exercício moderado/intenso (PAL 1,75)'],[2.0,'Muito ativo: trabalho/esporte pesado, várias horas (PAL 2,00)']].map(a=>`<option value="${a[0]}" ${(p.act||1.55)==a[0]?'selected':''}>${a[1]}</option>`).join('')}</select>
  <label>% das calorias em carboidrato (ajustável; só para a meta de carbo)</label><input id="pcp" type="number" value="${p.cp||40}">
  <button onclick="saveP()">Salvar e calcular metas</button></div>
- ${c?`<div class="card"><h2>🎯 Suas metas</h2><div class="it"><span>IMC</span><b>${c.imc}</b></div><div class="it"><span>Metabolismo basal (Mifflin-St Jeor)</span><b>${c.tmb} kcal <span class="mut">(±10%: ${c.lo}–${c.hi})</span></b></div><div class="it"><span>Gasto diário total</span><b>${c.tdee} kcal</b></div><div class="it"><span>Meta de calorias</span><b>${c.kcal} kcal</b></div><div class="it"><span>Meta de carboidratos</span><b>${c.carb} g/dia</b></div><div class="it"><span>Proteína sugerida</span><b>${c.prot} g/dia</b></div><div class="it"><span>Perda inicial estimada</span><b>~${c.wk} kg/semana</b></div>
- ${p.m&&p.w>p.m?`<div class="it"><span>Tempo até a meta</span><b>~${Math.ceil((p.w-p.m)/c.wk)} semanas</b></div>`:''}
+ ${c?`<div class="card"><h2>🎯 Suas metas</h2><div class="it"><span>IMC</span><b>${c.imc}</b></div><div class="it"><span>Metabolismo basal (Mifflin-St Jeor)</span><b>${c.tmb} kcal <span class="mut">(±10%: ${c.lo}–${c.hi})</span></b></div><div class="it"><span>Gasto diário total</span><b>${c.tdee} kcal</b></div><div class="it"><span>Meta de calorias</span><b>${c.kcal} kcal</b></div><div class="it"><span>Meta de carboidratos</span><b>${c.carb} g/dia</b></div><div class="it"><span>Proteína sugerida</span><b>${c.prot} g/dia</b></div><div class="it"><span>Déficit diário → perda no começo (regra simples)</span><b>~${c.wk} kg/semana</b></div>
+ 
  
  <div class="warn"><b>Base científica:</b> metabolismo basal pela equação de Mifflin-St Jeor (a mais indicada para sobrepeso/obesidade; erro individual possível de ~10%). Gasto diário = basal × PAL (relatório FAO/OMS/UNU 2001: sedentário 1,40–1,69, no próprio relatório ~1,55; 1 h/dia de exercício moderado/intenso leva a ~1,75; ativo 1,70–1,99; muito ativo 2,00–2,40). A perda real costuma ficar <b>abaixo</b> da calculada com o tempo: ajuste a meta pela balança a cada 2-3 semanas. O diabetes <b>não entra</b> no cálculo: a glicemia é só acompanhamento.</div>
  <div class="warn">Estimativas gerais. Doses de insulina e metas devem ser confirmadas com seu endocrinólogo/nutricionista. Nunca use este app como única base para dosar insulina.</div></div>`:''}
+ ${hallHtml()}
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><div id="aisv" class="mut"></div></div>
