@@ -254,7 +254,7 @@ ref(){return`<div class="card"><h2>🍽 Adicionar alimento</h2>
   <input id="lw" type="hidden"></div></div>
  <button onclick="addFood()">+ Adicionar</button><div class="mut" id="fs" style="margin-top:6px">Preencha <b>uma</b> das 3 formas. O app calcula e salva o alimento sozinho.</div></div>
  <div class="card"><h2>🍽 Seu prato</h2>
- <label>Refeição</label><select id="mt">${['Café da manhã','Lanche manhã','Almoço','Lanche tarde','Jantar','Ceia','Outro'].map(x=>`<option>${x}</option>`).join('')}</select>
+ 
  <div id="its"></div>
  <label>Data e hora <span style="color:var(--g)">(automático)</span></label><input type="datetime-local" id="mtm">
  <button onclick="saveMeal()">Salvar refeição</button>
@@ -358,8 +358,9 @@ function addIt(){const f=$('#fd').value,q=+$('#fq').value||1;let m,k,c;
 function prompt2(){return'Outro'}
 function showIts(){const k=mealItems.reduce((a,i)=>a+i.kcal,0),c=mealItems.reduce((a,i)=>a+i.carb,0);
  $('#its').innerHTML=mealItems.map((i,n)=>`<div class="it"><span>${i.q===1?'':i.q+'x '}${i.m} de ${i.f}</span><span>${Math.round(i.kcal)} kcal · ${Math.round(i.carb)}g <a href="#" onclick="mealItems.splice(${n},1);showIts();return false">✕</a></span></div>`).join('')+(mealItems.length?`<div class="it"><b>Total</b><b>${Math.round(k)} kcal · ${Math.round(c)} g carb</b></div>`:'')}
+function mealName(h){h=+h;return h>=5&&h<9?'Café da manhã':h>=9&&h<11?'Lanche da manhã':h>=11&&h<15?'Almoço':h>=15&&h<18?'Lanche da tarde':h>=18&&h<22?'Jantar':'Ceia'}
 function saveMeal(){if(!mealItems.length)return alert2('Adicione pelo menos um alimento.');
- D.meals.push({id:id(),t:$('#mtm').value||nowL(),type:$('#mt').value,items:mealItems,kcal:mealItems.reduce((a,i)=>a+i.kcal,0),carb:mealItems.reduce((a,i)=>a+i.carb,0),photo:mealPhoto});
+ D.meals.push({id:id(),t:$('#mtm').value||nowL(),type:mealName(($('#mtm').value||nowL()).slice(11,13)),items:mealItems,kcal:mealItems.reduce((a,i)=>a+i.kcal,0),carb:mealItems.reduce((a,i)=>a+i.carb,0),photo:mealPhoto});
  mealItems=[];mealPhoto='';updSum();save();go('hoje');overCheck()}
 function addE(){const g=i=>$('#'+i).value;
  const ai=+g('etp'),met=ai>=0?ACT[ai][1]:0,dur=+g('ed')||0,burn=Math.round(burnOf(met,P().w||70,dur));
