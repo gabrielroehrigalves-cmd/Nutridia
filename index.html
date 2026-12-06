@@ -111,14 +111,14 @@ function addW(){const w=+$('#wv').value,c=+$('#wc').value;if(!w&&!c&&!wPhoto)ret
 const ACT=[['Handebol (treino/jogo em equipe)',8.0],['Corrida 8 km/h',8.3],['Corrida 9,7 km/h',9.8],['Corrida 11 km/h',11.0],['Caminhada rápida 5,6 km/h',4.3],['Musculação pesada (6-10 reps, perto da falha)',6.0],['Musculação moderada (leve/média, 8-15 reps)',3.5],['Circuito moderado',4.3],['Circuito intenso (kettlebell)',8.0],['Bicicleta moderada 19-22 km/h',8.0],['Pular corda ritmo moderado',11.8]];
 const SUG=[['Caminhada rápida 5,6 km/h',4.3,'caminhar em ritmo acelerado, em terreno plano'],['Corrida 8 km/h',8.3,'correr (ritmo de ~7,5 min por km)'],['Corrida 9,7 km/h',9.8,'correr (ritmo de ~6 min por km)'],['Circuito intenso',8.0,'circuito com kettlebell/pesos e pouco descanso'],['Bicicleta 19-22 km/h',8.0,'pedalar em ritmo moderado']];
 const burnOf=(met,kg,min)=>Math.max(0,(met-1))*kg*min/60;
-function exToday(){const d=nowL().slice(0,10);return D.p.addEx===false?0:Math.round(D.ex.filter(e=>day(e.t)===d).reduce((a,e)=>a+(+e.burn||0),0))}
+function exToday(){const d=day(nowL());return D.p.addEx===false?0:Math.round(D.ex.filter(e=>day(e.t)===d).reduce((a,e)=>a+(+e.burn||0),0))}
 function gymHtml(E,w){const m=E/((6.0-1)*w/60),sets=Math.max(4,Math.round(m/3)),ex=Math.max(3,Math.min(6,Math.ceil(sets/4)));
  return`<div class="it" style="display:block"><b>🏋️ Musculação pesada (6 a 10 repetições)</b><div class="mut" style="margin-top:4px">Para ~${E} kcal: cerca de <b>${Math.round(m)} min</b> de academia, contando os descansos (~${sets} séries pesadas, em ${ex} exercícios).<br>• Exercícios multiarticulares: agachamento, supino, remada, levantamento terra, desenvolvimento.<br>• Cada série: carga que leve a 6-10 repetições, perto da falha (a última série pode cair para 6-8).<br>• Descanso de 90 s a 3 min. Para gastar mais: <b>mais séries/exercícios</b> (o volume é o que mais aumenta o gasto) ou descanso menor, em <b>superséries/circuito</b>.<br>• Aquecimento antes e boa técnica sempre.</div></div>`}
 function overHtml(t,lim){const c=calc();if(!c||t.k<=lim)return'';const E=t.k-lim,w=P().w||70;
  return`<div class="card" style="border-color:var(--r);box-shadow:0 0 18px #ff5a6a33"><h2 style="color:var(--r)">⚠️ Passou do limite em ${E} kcal</h2><div class="mut">Para gastar esses ${E} kcal a mais (gasto <b>líquido</b>, acima do que o corpo gasta parado), uma opção por dia, não todas:</div>`+
  SUG.map(a=>{const m=E/((a[1]-1)*w/60);return`<div class="it"><span><b>${a[0]}</b><br><span class="mut">${a[2]}</span></span><b>~${Math.round(m)} min</b></div>`}).join('')+gymHtml(E,w)+
  `<div class="warn">Valores do Compêndio de Atividades Físicas 2011 (MET), calculados com seu peso de ${w} kg. Na musculação o gasto é difícil de medir: o descanso entre as séries conta, e o gasto extra depois do treino (EPOC) é pequeno e incerto, então <b>não o contei</b>. É uma média: o gasto real varia de pessoa para pessoa. Não compense excessos com exercício exagerado. <b>Meça a glicemia antes e depois do exercício</b> e tenha carboidrato rápido à mão, pois treino pode causar hipoglicemia.</div></div>`}
-function overCheck(){const c=calc();if(!c)return;const t=tot(nowL().slice(0,10)),lim=c.kcal+exToday();if(t.k>lim){const E=t.k-lim;alert2('⚠️ Você passou do limite de hoje em <b>'+E+' kcal</b>. Veja na tela Hoje sugestões de atividade para compensar.');try{notify('Você passou do limite de calorias em '+E+' kcal. Veja sugestões de atividade no NutriDia.')}catch(e){}}}
+function overCheck(){const c=calc();if(!c)return;const t=tot(day(nowL())),lim=c.kcal+exToday();if(t.k>lim){const E=t.k-lim;alert2('⚠️ Você passou do limite de hoje em <b>'+E+' kcal</b>. Veja na tela Hoje sugestões de atividade para compensar.');try{notify('Você passou do limite de calorias em '+E+' kcal. Veja sugestões de atividade no NutriDia.')}catch(e){}}}
 const MEDS=['colher de chá','colher de sobremesa','colher de sopa','colher grande (servir)','concha','escumadeira','xícara','copo','fatia','unidade','pedaço','porção','punhado'];
 const nk=n=>n.trim().toLowerCase();
 function foodList(){const o={};Object.keys(F).forEach(k=>{if(k!==OUT)o[k]=(D.use[k]||0)});Object.values(D.fd).forEach(f=>{o[f.n]=Math.max(o[f.n]||0,D.use[f.n]||1)});return Object.keys(o).sort((a,b)=>o[b]-o[a]||a.localeCompare(b))}
@@ -167,6 +167,7 @@ async function offSearch(q){const box=$('#sg');box.innerHTML='<div class="mut">B
   box.querySelectorAll('button').forEach((bt,i)=>bt.onpointerdown=e=>{e.preventDefault();const p=L[i],name=(p.brands?p.brands.split(',')[0]+' ':'')+p.product_name;
    D.fd[nk(name)]={n:name,k:+p.nutriments['energy-kcal_100g'],c:+p.nutriments['carbohydrates_100g'],m:{},s:'Open Food Facts BR'};save();$('#fn').value=name;box.innerHTML=''})}
  catch(e){box.innerHTML='<div class="mut">Não consegui buscar agora (sem conexão ou site fora do ar).</div>'}finally{clearTimeout(to)}}
+let _dk=null;const chkDay=()=>{try{const k=day(nowL());if(_dk&&k!==_dk&&typeof render==='function')render();_dk=k}catch(e){}};setInterval(chkDay,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkDay()});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function gem(parts){if(!D.ai.key)throw new Error('nokey');
  const models=[...new Set([D.ai.model||'gemini-flash-latest','gemini-flash-latest','gemini-2.5-flash','gemini-flash-lite-latest','gemini-2.5-flash-lite'])];let last=null;
@@ -222,7 +223,7 @@ function purge(){updSum();const h=36e5;D.meals=D.meals.filter(m=>m.t>=iso(48*h))
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(D));return true}catch(e){return false}};
 
 const nowL=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
-const day=s=>s.slice(0,10), tm=s=>s.slice(11,16);
+const day=s=>{const d=s.slice(0,10);if(+s.slice(11,13)>=(D.p&&D.p.rs!=null?D.p.rs:6))return d;const t=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)-1);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())},tm=s=>s.slice(11,16);
 const fmtD=s=>s.slice(8,10)+'/'+s.slice(5,7)+' '+tm(s);
 // Alimentos: medidas [nome,kcal,carb g]
 const F={
@@ -270,7 +271,7 @@ function chart(list){if(!list.length)return'<div class="mut">Sem medições hoje
  list.forEach((g,i)=>s+=`<circle cx="${xs[i]}" cy="${y(g.v)}" r="5" fill="${col(g.v)}"/>`);
  return s+`<text x="0" y="${H+12}" font-size="10" fill="#888">0h</text><text x="${W-18}" y="${H+12}" font-size="10" fill="#888">24h</text></svg>`}
 const views={
-hoje(){const d=nowL().slice(0,10),c=calc(),t=tot(d);
+hoje(){const d=day(nowL()),c=calc(),t=tot(d);
  const gl=D.gl.filter(g=>day(g.t)===d).sort((a,b)=>a.t<b.t?-1:1);
  const ins=gl.reduce((a,g)=>a+(+g.u||0),0);
  const lastG=[...D.gl].filter(g=>g.v).sort((a,b)=>a.t<b.t?1:-1)[0];
@@ -360,7 +361,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="warn"><b>Base científica:</b> metabolismo basal pela equação de Mifflin-St Jeor (a mais indicada para sobrepeso/obesidade; erro individual possível de ~10%). Gasto diário = basal × PAL (relatório FAO/OMS/UNU 2001: sedentário 1,40–1,69, no próprio relatório ~1,55; 1 h/dia de exercício moderado/intenso leva a ~1,75; ativo 1,70–1,99; muito ativo 2,00–2,40). A perda real costuma ficar <b>abaixo</b> da calculada com o tempo: ajuste a meta pela balança a cada 2-3 semanas. O diabetes <b>não entra</b> no cálculo: a glicemia é só acompanhamento.</div>
  <div class="warn">Estimativas gerais. Doses de insulina e metas devem ser confirmadas com seu endocrinólogo/nutricionista. Nunca use este app como única base para dosar insulina.</div></div>`:''}
  ${hallHtml()}
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 13. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 14. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
@@ -381,7 +382,7 @@ per(){const p=P(),c=calc(),r=D.rem;
 const IC={hoje:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',gli:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',ref:'<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>',esp:'<circle cx="14" cy="4" r="2"/><path d="M5 22l4-7 3 2v5M9 15l3-5 4 2 3-2M12 10L9 8 6 10"/>',dias:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 const ico=k=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 function hueOf(r){const L=[[0,145],[.6,145],[.8,55],[.92,32],[1,5],[9,5]];for(let i=1;i<L.length;i++)if(r<=L[i][0]){const a=L[i-1],b=L[i],k=(r-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k}return 5}
-function applyTheme(){let r=0;try{const c=calc();if(c){r=tot(nowL().slice(0,10)).k/(c.kcal+exToday())}}catch(e){}
+function applyTheme(){let r=0;try{const c=calc();if(c){r=tot(day(nowL())).k/(c.kcal+exToday())}}catch(e){}
  const h=Math.round(hueOf(r)),st=document.documentElement.style;st.setProperty('--g','hsl('+h+',100%,58%)');st.setProperty('--g2','hsl('+(h+(h>100?25:-6))+',100%,45%)');st.setProperty('--gs','hsla('+h+',100%,58%,.45)');st.setProperty('--gs2','hsla('+h+',100%,58%,.12)');
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content='#05080a';return h}
 function render(){applyTheme();$('#v').innerHTML=views[tab]();
