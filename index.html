@@ -31,7 +31,7 @@ img.ph{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-to
 const $=s=>document.querySelector(s);const pad=n=>String(n).padStart(2,'0');
 const K='nutridia1';
 let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
-D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,list:[]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.rem=D.rem||{on:false};if(!D.rem.list||!D.rem.list.length)D.rem.list=(D.rem.h||[8,12,15,19]).map(h=>({h:pad(h)+':00',t:h<11?'Bom dia! Meça a glicemia e registre o café 🥗':'Hora de registrar sua comida e glicemia 🩸'}));D.use=D.use||{};D.custom=D.custom||{};
+D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,list:[]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.rem=D.rem||{on:false};if(!D.rem.list||!D.rem.list.length)D.rem.list=(D.rem.h||[8,12,15,19]).map(h=>({h:pad(h)+':00',t:h<11?'Bom dia! Meça a glicemia e registre o café 🥗':'Hora de registrar sua comida e glicemia 🩸'}));D.use=D.use||{};D.ai=D.ai||{key:'',model:'gemini-flash-latest'};D.custom=D.custom||{};
 const iso=ms=>{const d=new Date(Date.now()-ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 function updSum(){const c=calc();const ds=[...new Set(D.meals.map(m=>day(m.t)))];
  ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};D.sum[d]={k:t.k,c:t.c,g:c?c.tdee:o.g,mk:c?c.kcal:o.mk,mc:c?c.carb:o.mc}})}
@@ -74,8 +74,8 @@ function calc(){const p=P();if(!p.w||!p.h||!p.a)return null;
  const tdee=tmb*(+p.act||1.55);const def=+p.def||500;
  const kcal=Math.max(p.s==='f'?1200:1500,Math.round(tdee-def));
  const carb=Math.round(kcal*(+p.cp||40)/100/4);
- const prot=Math.round(1.6*p.w);const wk=(def*7/7700).toFixed(2);const tdd=+p.tdd||0;
- return{tmb:Math.round(tmb),tdee:Math.round(tdee),kcal,carb,prot,wk,imc:(p.w/((p.h/100)**2)).toFixed(1),lo:Math.round(tmb*0.9),hi:Math.round(tmb*1.1),icr:tdd?Math.round(500/tdd*10)/10:null,isf:tdd?Math.round(1800/tdd):null}}
+ const prot=Math.round(1.6*p.w);const wk=(def*7/7700).toFixed(2);
+ return{tmb:Math.round(tmb),tdee:Math.round(tdee),kcal,carb,prot,wk,imc:(p.w/((p.h/100)**2)).toFixed(1),lo:Math.round(tmb*0.9),hi:Math.round(tmb*1.1)}}
 function tot(d){let k=0,c=0;D.meals.filter(m=>day(m.t)===d).forEach(m=>{k+=m.kcal;c+=m.carb});return{k:Math.round(k),c:Math.round(c)}}
 const col=g=>g<70?'var(--r)':g>180?'var(--y)':'var(--g)';
 function chart(list){if(!list.length)return'<div class="mut">Sem medições hoje.</div>';
@@ -118,7 +118,7 @@ ref(){const c=calc();
  <label>Data e hora <span style="color:var(--g)">(automático: hora do celular ao salvar; só preencha para corrigir)</span></label><input type="datetime-local" id="mtm">
  <label>📷 Foto do prato</label><input type="file" accept="image/*" capture="environment" id="ph" onchange="pickPh(this)">
  <div id="phv"></div>
- <div class="warn" id="aiw">Busca de calorias: o app procura <b>primeiro nos seus alimentos salvos</b> (⭐ mais usados no topo). A busca por foto na internet ainda não está ligada.</div>
+ <button class="s" id="aib" onclick="aiPhoto()">🤖 Analisar foto com IA (Gemini)</button><div class="mut" id="ais">Primeiro tire/escolha a foto. A IA estima os itens e você confere antes de salvar.</div>
  <label>Alimento</label><select id="fd" onchange="fdCh()">${foodOpts()}</select>
  <div class="row"><div><label>Quantidade</label><input id="fq" type="number" step="0.5" value="1" inputmode="decimal"></div>
  <div style="flex:2"><label>Medida</label><select id="fm"></select></div></div>
@@ -161,16 +161,17 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="row"><div><label>Sexo</label><select id="ps"><option value="m" ${p.s==='m'?'selected':''}>Masculino</option><option value="f" ${p.s==='f'?'selected':''}>Feminino</option></select></div><div><label>Idade</label><input id="pa" type="number" value="${p.a||''}"></div></div>
  <div class="row"><div><label>Peso (kg)</label><input id="pw" type="number" step="0.1" value="${p.w||''}"></div><div><label>Altura (cm)</label><input id="ph2" type="number" value="${p.h||''}"></div></div>
  <div class="row"><div><label>Peso meta (kg)</label><input id="pm" type="number" step="0.1" value="${p.m||''}"></div><div><label>Déficit (kcal/dia)</label><input id="pd" type="number" value="${p.def||500}"></div></div>
- <label>Atividade</label><select id="pact">${[[1.4,'Sedentário (PAL 1,40)'],[1.55,'Levemente ativo (PAL 1,55)'],[1.75,'Moderadamente ativo (PAL 1,75)'],[2.0,'Muito ativo (PAL 2,00)']].map(a=>`<option value="${a[0]}" ${(p.act||1.55)==a[0]?'selected':''}>${a[1]}</option>`).join('')}</select>
- <div class="row"><div><label>% kcal em carboidrato</label><input id="pcp" type="number" value="${p.cp||40}"></div><div><label>Relação insulina:carb (1U p/ X g)</label><input id="pir" type="number" value="${p.ir||''}"></div></div>
- <label>Dose total diária de insulina (soma basal + rápida, em U) — opcional</label><input id="ptdd" type="number" value="${p.tdd||''}">
- <div class="row"><div><label>Fator de sensibilidade (1U baixa X mg/dL)</label><input id="pfs" type="number" value="${p.fs||''}"></div><div><label>Glicemia alvo</label><input id="pal" type="number" value="${p.al||120}"></div></div>
+ <label>Atividade</label><select id="pact">${[[1.55,'Sedentário: sem exercício regular (PAL 1,55)'],[1.65,'Leve: exercício 3-4x/semana (PAL 1,65)'],[1.75,'Ativo: ~1h/dia de exercício moderado/intenso (PAL 1,75)'],[2.0,'Muito ativo: trabalho/esporte pesado, várias horas (PAL 2,00)']].map(a=>`<option value="${a[0]}" ${(p.act||1.55)==a[0]?'selected':''}>${a[1]}</option>`).join('')}</select>
+ <label>% das calorias em carboidrato (ajustável; só para a meta de carbo)</label><input id="pcp" type="number" value="${p.cp||40}">
  <button onclick="saveP()">Salvar e calcular metas</button></div>
  ${c?`<div class="card"><h2>🎯 Suas metas</h2><div class="it"><span>IMC</span><b>${c.imc}</b></div><div class="it"><span>Metabolismo basal (Mifflin-St Jeor)</span><b>${c.tmb} kcal <span class="mut">(±10%: ${c.lo}–${c.hi})</span></b></div><div class="it"><span>Gasto diário total</span><b>${c.tdee} kcal</b></div><div class="it"><span>Meta de calorias</span><b>${c.kcal} kcal</b></div><div class="it"><span>Meta de carboidratos</span><b>${c.carb} g/dia</b></div><div class="it"><span>Proteína sugerida</span><b>${c.prot} g/dia</b></div><div class="it"><span>Perda inicial estimada</span><b>~${c.wk} kg/semana</b></div>
  ${p.m&&p.w>p.m?`<div class="it"><span>Tempo até a meta</span><b>~${Math.ceil((p.w-p.m)/c.wk)} semanas</b></div>`:''}
- ${c.icr?`<div class="it"><span>Ponto de partida: 1 U cobre (regra 500)</span><b>${c.icr} g carb</b></div><div class="it"><span>Ponto de partida: 1 U baixa (regra 1800)</span><b>${c.isf} mg/dL</b></div>`:''}
- <div class="warn"><b>Base científica:</b> metabolismo basal pela equação de Mifflin-St Jeor (a mais precisa em revisão sistemática, mas com erro individual de até ~10%); gasto diário = basal × PAL (FAO/OMS/UNU 2001: sedentário 1,40–1,69; ativo 1,70–1,99; muito ativo 2,00–2,40). A perda de peso real costuma ser <b>menor</b> que a calculada ao longo dos meses (o corpo se adapta; a regra de 7700 kcal/kg só vale no começo). Ajuste a meta pela sua balança a cada 2-3 semanas.</div>
+ 
+ <div class="warn"><b>Base científica:</b> metabolismo basal pela equação de Mifflin-St Jeor (a mais indicada para sobrepeso/obesidade; erro individual possível de ~10%). Gasto diário = basal × PAL (relatório FAO/OMS/UNU 2001: sedentário 1,40–1,69, no próprio relatório ~1,55; 1 h/dia de exercício moderado/intenso leva a ~1,75; ativo 1,70–1,99; muito ativo 2,00–2,40). A perda real costuma ficar <b>abaixo</b> da calculada com o tempo: ajuste a meta pela balança a cada 2-3 semanas. O diabetes <b>não entra</b> no cálculo: a glicemia é só acompanhamento.</div>
  <div class="warn">Estimativas gerais. Doses de insulina e metas devem ser confirmadas com seu endocrinólogo/nutricionista. Nunca use este app como única base para dosar insulina.</div></div>`:''}
+ <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
+ <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
+ <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><div id="aisv" class="mut"></div></div>
  <div class="card"><h2>🔔 Lembretes</h2><div class="mut">Edite horários e mensagens. Com o app aberto, avisa na hora. Para avisar <b>com o app fechado</b>, use o botão do Calendário abaixo.</div>
  ${r.list.map((x,i)=>`<div class="row" style="margin-top:8px"><input type="time" value="${x.h}" onchange="D.rem.list[${i}].h=this.value;save()" style="max-width:110px"><input value="${x.t.replace(/"/g,'&quot;')}" onchange="D.rem.list[${i}].t=this.value;save()"><button class="sm" style="background:var(--r);flex:0 0 auto" onclick="D.rem.list.splice(${i},1);save();render()">✕</button></div>`).join('')}
  <button class="s" onclick="D.rem.list.push({h:'12:00',t:'Registre sua comida e glicemia'});save();render()">+ Novo lembrete</button>
@@ -186,12 +187,23 @@ function addG(){const v=+$('#gv').value,u=+$('#gu').value;if(!v&&!u)return alert
  D.gl.push({id:id(),t:$('#gt').value||nowL(),v:v||'',u:u||'',ty:$('#gty').value,c:$('#gc').value,n:$('#gn').value});save();
  let m='';const p=P();if(v&&v<70)m='⚠️ Glicemia baixa: trate com 15 g de carboidrato rápido e meça de novo em 15 min.';
  else if(v>250)m='⚠️ Glicemia alta: confira cetonas se houver sintomas e siga a orientação do seu médico.';
- if(v>(+p.al||120)&&p.fs)m+=` Sugestão de correção (confirme com seu médico): ${((v-p.al)/p.fs).toFixed(1)} U.`;
+ 
  render();if(m)alert2(m)}
 function alert2(m){const d=document.createElement('div');d.className='warn';d.style.cssText='position:fixed;top:60px;left:12px;right:12px;z-index:9;box-shadow:0 4px 14px #0004';d.innerHTML=m+'<button class="sm" style="margin-top:6px" onclick="this.parentNode.remove()">OK</button>';document.body.appendChild(d)}
 function del(k,i){D[k]=D[k].filter(x=>(x.id||x.id0)!==i);save();render()}
 function fdCh(){const f=$('#fd').value;$('#fm').innerHTML=F[f].map((m,i)=>`<option value="${i}">${m[0]} (${m[1]} kcal)</option>`).join('');$('#man').classList.toggle('hide',f!==OUT)}
-function pickPh(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,500/im.width);c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);mealPhoto=c.toDataURL('image/jpeg',.6);$('#phv').innerHTML=`<img class="ph" src="${mealPhoto}">`};im.src=r.result};r.readAsDataURL(f)}
+function pickPh(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,800/im.width);c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);mealPhoto=c.toDataURL('image/jpeg',.7);$('#phv').innerHTML=`<img class="ph" src="${mealPhoto}">`};im.src=r.result};r.readAsDataURL(f)}
+async function aiPhoto(){const st=$('#ais');if(!D.ai.key){st.textContent='Falta a chave: vá em Perfil > IA da foto.';return}
+ if(!mealPhoto){st.textContent='Tire ou escolha a foto primeiro.';return}
+ const known=Object.keys(F).filter(x=>x!==OUT).join(', ');st.textContent='Analisando… ⏳';
+ const prompt='Você é nutricionista. Identifique cada alimento do prato na foto e estime porção e valores. Se o alimento for parecido com algum desta lista, use exatamente esse nome: '+known+'. Responda SOMENTE JSON: [{"alimento":string,"porcao":string,"gramas":number,"kcal":number,"carb_g":number}]. Valores para a porção visível total daquele item.';
+ try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(D.ai.model)+':generateContent?key='+encodeURIComponent(D.ai.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:mealPhoto.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})});
+  if(r.status===429){st.textContent='Limite grátis do dia atingido. Use as medidas manuais ou tente amanhã.';return}
+  if(!r.ok){st.textContent='Erro '+r.status+' (confira a chave/modelo).';return}
+  const j=await r.json();let t=j.candidates[0].content.parts.map(p=>p.text||'').join('');const arr=JSON.parse(t.replace(/```json|```/g,''));
+  arr.forEach(i=>mealItems.push({f:i.alimento+' (IA)',m:i.porcao+' ~'+Math.round(i.gramas)+'g',q:1,kcal:+i.kcal||0,carb:+i.carb_g||0}));
+  st.textContent='Pronto: '+arr.length+' itens adicionados. Confira e remova com ✕ o que estiver errado. É uma estimativa.';showIts()}
+ catch(e){st.textContent='Não consegui analisar (sem internet ou resposta inválida).'}}
 function addIt(){const f=$('#fd').value,q=+$('#fq').value||1;let m,k,c;
  if(f===OUT){const nm=($('#mn').value||'Outro').trim();k=+$('#mk').value||0;c=+$('#mc').value||0;
   F[nm]=D.custom[nm]=[['porção',k,c]];D.use[nm]=(D.use[nm]||0)+1;mealItems.push({f:nm,m:'porção',q:1,kcal:k,carb:c})}
@@ -200,7 +212,7 @@ function addIt(){const f=$('#fd').value,q=+$('#fq').value||1;let m,k,c;
  showIts()}
 function prompt2(){return'Outro'}
 function showIts(){const k=mealItems.reduce((a,i)=>a+i.kcal,0),c=mealItems.reduce((a,i)=>a+i.carb,0);
- $('#its').innerHTML=mealItems.map((i,n)=>`<div class="it"><span>${i.q}x ${i.m} de ${i.f}</span><span>${Math.round(i.kcal)} kcal · ${Math.round(i.carb)}g <a href="#" onclick="mealItems.splice(${n},1);showIts();return false">✕</a></span></div>`).join('')+(mealItems.length?`<div class="it"><b>Total</b><b>${Math.round(k)} kcal · ${Math.round(c)} g carb</b></div>${P().ir?`<div class="mut">Sugestão de insulina p/ carbo: ${(c/P().ir).toFixed(1)} U (confirme com seu médico)</div>`:''}`:'')}
+ $('#its').innerHTML=mealItems.map((i,n)=>`<div class="it"><span>${i.q}x ${i.m} de ${i.f}</span><span>${Math.round(i.kcal)} kcal · ${Math.round(i.carb)}g <a href="#" onclick="mealItems.splice(${n},1);showIts();return false">✕</a></span></div>`).join('')+(mealItems.length?`<div class="it"><b>Total</b><b>${Math.round(k)} kcal · ${Math.round(c)} g carb</b></div>`:'')}
 function saveMeal(){if(!mealItems.length)return alert2('Adicione pelo menos um alimento.');
  D.meals.push({id:id(),t:$('#mtm').value||nowL(),type:$('#mt').value,items:mealItems,kcal:mealItems.reduce((a,i)=>a+i.kcal,0),carb:mealItems.reduce((a,i)=>a+i.carb,0),photo:mealPhoto});
  mealItems=[];mealPhoto='';updSum();save();go('hoje')}
@@ -208,7 +220,7 @@ function addE(){const g=i=>$('#'+i).value;
  D.ex.push({id0:id(),t:g('etm')||nowL(),type:g('et')||'Atividade',dur:g('ed'),gb:g('egb'),ib:g('eib'),fb:g('efb'),cb:g('ecb'),gd:g('egd'),id:g('eid'),fd:g('efd'),cd:g('ecd'),drop:g('edr'),ga:g('ega'),ia:g('eia'),fa:g('efa'),ca:g('eca'),n:g('en')});
  save();let m='';if(g('edr')==='hipo'||+g('ega')&&+g('ega')<70)m='Houve baixa: da próxima vez considere comer carboidrato antes ou reduzir a insulina (converse com seu médico).';
  go('hoje');if(m)alert2(m)}
-function saveP(){const g=i=>$('#'+i).value;D.p={s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp'),ir:+g('pir'),fs:+g('pfs'),al:+g('pal'),tdd:+g('ptdd')};save();render()}
+function saveP(){const g=i=>$('#'+i).value;D.p={s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp')};save();render()}
 let timers=[];
 async function saveR(){D.rem.on=true;save();let m='Salvo.';try{if('Notification' in window){const r=await Notification.requestPermission();m+=r==='granted'?' Avisos permitidos ✓':' Avisos bloqueados (ative em Ajustes > Notificações).'}else m+=' Instale na Tela de Início para permitir avisos.'}catch(e){m+=' Avisos indisponíveis aqui.'}
  $('#rs').textContent=m;sched()}
