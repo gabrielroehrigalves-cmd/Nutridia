@@ -124,11 +124,21 @@ function foodList(){const o={};Object.keys(F).forEach(k=>{if(k!==OUT)o[k]=(D.use
 const findF=n=>Object.keys(F).find(k=>k!==OUT&&nk(k)===nk(n));
 let labPhoto='';
 function pickLab(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,1100/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);labPhoto=c.toDataURL('image/jpeg',.8);$('#lbv').innerHTML='<img class="ph" src="'+labPhoto+'" style="max-height:110px"><div class="mut">Foto pronta ✓ (lida ao salvar a refeição)</div>'};im.src=r.result};r.readAsDataURL(f)}
-async function gem(parts){if(!D.ai.key)throw new Error('nokey');let r;
- for(let t=0;t<2&&!r;t++){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),40000);try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(D.ai.model)+':generateContent?key='+encodeURIComponent(D.ai.key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0}})})}catch(e){if(t===1){const x=new Error('net');x.detail=(e&&e.name==='AbortError')?'demorou demais (40 s)':(e&&e.message)||'';throw x}}finally{clearTimeout(to)}}
- if(!r.ok){let d='';try{d=(await r.json()).error.message}catch(e){}const x=new Error(r.status===429?'limit':'http');x.detail=r.status+' '+d.slice(0,140);throw x}
- try{const j=await r.json();return JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join('').replace(/```json|```/g,''))}catch(e){throw new Error('parse')}}
-const gerr=e=>e.message==='nokey'?'Falta a chave do Gemini (Perfil > IA da foto).':e.message==='limit'?'Limite grátis do dia atingido.':e.message==='net'?'Não consegui falar com o Gemini ('+(e.detail||'sem conexão')+').':e.message==='parse'?'A IA respondeu algo inesperado. Tente de novo.':e.message==='http'?'Erro do Gemini: '+e.detail:(e.message||'Erro');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function gem(parts){if(!D.ai.key)throw new Error('nokey');
+ const models=[...new Set([D.ai.model||'gemini-flash-latest','gemini-flash-latest','gemini-2.5-flash','gemini-flash-lite-latest','gemini-2.5-flash-lite'])];let last=null;
+ for(let round=0;round<2;round++){
+  for(const m of models){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);let r;
+   try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent?key='+encodeURIComponent(D.ai.key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0}})})}
+   catch(e){last='rede: '+((e&&e.name==='AbortError')?'demorou demais':(e&&e.message)||'');clearTimeout(to);continue}
+   clearTimeout(to);
+   if(r.ok){try{const j=await r.json();return JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join('').replace(/```json|```/g,''))}catch(e){last='resposta inesperada';continue}}
+   let d='';try{d=(await r.json()).error.message}catch(e){}
+   if([429,500,502,503,504,404].includes(r.status)||(r.status===400&&!/key/i.test(d))){last=r.status+' ('+m+')';continue}
+   const x=new Error('http');x.detail=r.status+' '+d.slice(0,140);throw x}
+  if(round===0)await sleep(2500)}
+ const x=new Error('busy');x.detail=last||'';throw x}
+const gerr=e=>e.message==='nokey'?'Falta a chave do Gemini (Perfil > IA da foto).':e.message==='busy'?'O Gemini está sobrecarregado agora (tentei 5 modelos). Toque em Salvar refeição de novo em 1-2 minutos.':e.message==='limit'?'Limite grátis do dia atingido.':e.message==='net'?'Não consegui falar com o Gemini ('+(e.detail||'sem conexão')+').':e.message==='parse'?'A IA respondeu algo inesperado. Tente de novo.':e.message==='http'?'Erro do Gemini: '+e.detail:(e.message||'Erro');
 async function testAI(){const st=$('#aisv');st.textContent='Testando… ⏳';try{const o=await gem([{text:'Responda SOMENTE JSON: {"ok":true}'}]);st.textContent='IA funcionando ✓'}catch(e){st.textContent='Falhou: '+gerr(e)}}
 async function scanLabel(photo){return gem([{text:'Leia a tabela nutricional desta embalagem. Responda SOMENTE JSON: {"produto":string,"kcal_100g":number|null,"carb_g_100g":number|null,"porcao_g":number|null,"kcal_porcao":number|null,"carb_g_porcao":number|null,"unidades_na_porcao":number|null}. null se não aparecer. kcal em kcal (não kJ). unidades_na_porcao só se a embalagem disser quantas unidades formam a porção.'},{inline_data:{mime_type:'image/jpeg',data:photo.split(',')[1]}}]).then(o=>{let k=+o.kcal_100g||0,c=o.carb_g_100g!=null?+o.carb_g_100g:0;
   if(!k&&o.kcal_porcao&&o.porcao_g){k=o.kcal_porcao/o.porcao_g*100;c=o.carb_g_porcao!=null?o.carb_g_porcao/o.porcao_g*100:0}
@@ -362,7 +372,8 @@ function mealName(h){h=+h;return h>=5&&h<9?'Café da manhã':h>=9&&h<11?'Lanche 
 let saving=false;
 async function saveMeal(){if(saving)return;if(!mealItems.length)return alert2('Adicione pelo menos um alimento.');const st=$('#svs');saving=true;
  const pend=mealItems.filter(i=>i.pend);let bad=0,done=0;st.textContent='Calculando '+pend.length+' alimento(s)… ⏳ (pode deixar o app aberto até terminar)';
- await Promise.all(pend.map(async p=>{try{const r=await calcItem(p);const ix=mealItems.indexOf(p);if(ix>=0)mealItems[ix]=r;D.use[r.f]=(D.use[r.f]||0)+1}catch(e){bad++;p.err=gerr(e)}done++;st.textContent='Calculado '+done+' de '+pend.length+'… ⏳';showIts()}));
+ const pool=async(arr,n,fn)=>{let i=0;await Promise.all(Array.from({length:Math.min(n,arr.length)},async()=>{while(i<arr.length){const x=arr[i++];await fn(x)}}))};
+ await pool(pend,2,async p=>{try{const r=await calcItem(p);const ix=mealItems.indexOf(p);if(ix>=0)mealItems[ix]=r;D.use[r.f]=(D.use[r.f]||0)+1}catch(e){bad++;p.err=gerr(e)}done++;st.textContent='Calculado '+done+' de '+pend.length+'… ⏳';showIts()});
  saving=false;
  if(bad){st.innerHTML='<span style="color:var(--r)">'+bad+' item(ns) com problema. Remova com ✕ ou toque em Salvar refeição para tentar de novo.</span>';return}
  const t=$('#mtm').value||nowL();
