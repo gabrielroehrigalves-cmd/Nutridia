@@ -184,7 +184,7 @@ async function gem(parts){if(!D.ai.key)throw new Error('nokey');
  const x=new Error('busy');x.detail=last||'';throw x}
 const gerr=e=>e.message==='nokey'?'Falta a chave do Gemini (Perfil > IA da foto).':e.message==='busy'?'O Gemini está sobrecarregado agora (tentei 5 modelos). Toque em Salvar refeição de novo em 1-2 minutos.':e.message==='limit'?'Limite grátis do dia atingido.':e.message==='net'?'Não consegui falar com o Gemini ('+(e.detail||'sem conexão')+').':e.message==='parse'?'A IA respondeu algo inesperado. Tente de novo.':e.message==='http'?'Erro do Gemini: '+e.detail:(e.message||'Erro');
 async function testAI(){const st=$('#aisv');st.textContent='Testando… ⏳';try{const o=await gem([{text:'Responda SOMENTE JSON: {"ok":true}'}]);st.textContent='IA funcionando ✓'}catch(e){st.textContent='Falhou: '+gerr(e)}}
-async function scanLabel(photo){return gem([{text:'Leia a tabela nutricional desta embalagem. Responda SOMENTE JSON: {"produto":string,"kcal_100g":number|null,"carb_g_100g":number|null,"porcao_g":number|null,"kcal_porcao":number|null,"carb_g_porcao":number|null,"unidades_na_porcao":number|null}. null se não aparecer. kcal em kcal (não kJ). unidades_na_porcao só se a embalagem disser quantas unidades formam a porção.'},{inline_data:{mime_type:'image/jpeg',data:photo.split(',')[1]}}]).then(o=>{let k=+o.kcal_100g||0,c=o.carb_g_100g!=null?+o.carb_g_100g:0;
+async function scanLabel(photo){return gem([{text:'Leia a tabela nutricional desta embalagem. Responda SOMENTE JSON: {"produto":string,"kcal_100g":number|null,"carb_g_100g":number|null,"porcao_g":number|null,"kcal_porcao":number|null,"carb_g_porcao":number|null,"unidades_na_porcao":number|null}. null se não aparecer. kcal em kcal (não kJ). unidades_na_porcao só se a embalagem disser quantas unidades (quadradinhos, biscoitos, fatias etc.) formam a porção; use decimal para frações (4 2/3 = 4.67).'},{inline_data:{mime_type:'image/jpeg',data:photo.split(',')[1]}}]).then(o=>{let k=+o.kcal_100g||0,c=o.carb_g_100g!=null?+o.carb_g_100g:0;
   if(!k&&o.kcal_porcao&&o.porcao_g){k=o.kcal_porcao/o.porcao_g*100;c=o.carb_g_porcao!=null?o.carb_g_porcao/o.porcao_g*100:0}
   if(!k)throw new Error('Não consegui ler as calorias da tabela (tire outra foto mais de perto).');
   return{name:o.produto||'',k,c,uw:o.porcao_g&&o.unidades_na_porcao?o.porcao_g/o.unidades_na_porcao:0}})}
@@ -192,10 +192,10 @@ async function lookup(name,meas){let base=tacoFind(name)||await usdaFind(name),g
  if(!base||meas){const o=await ask('Alimento: "'+name+'" (como é comido normalmente no Brasil; arroz, feijão, carnes, massas etc. considere já cozidos/preparados). '+(meas?'Medida: "'+meas+'". ':'')+'Responda SOMENTE JSON: {"nome":string,"kcal_100g":number,"carb_g_100g":number,"gramas_por_medida":number|null}. gramas_por_medida = quantos gramas tem UMA '+(meas||'medida')+' desse alimento'+(meas?'':' (null)')+'.');
   g=+o.gramas_por_medida||0;if(!base)base={k:+o.kcal_100g,c:+o.carb_g_100g,src:'IA'}}
  return{k:base.k,c:base.c,g,src:base.src}}
-function pdesc(p){return p.mode==='g'?Math.round(p.g)+' g de '+p.name:p.mode==='m'?p.mq+' '+p.mu+' de '+p.name:(p.tu==='u'?p.tq+' unid.':p.tu==='g'?Math.round(p.tq)+' g':p.tq+' '+p.tu)+' de '+(p.name||'produto da tabela')}
+function pdesc(p){return p.mode==='g'?Math.round(p.g)+' g de '+p.name:p.mode==='m'?p.mq+' '+p.mu+' de '+p.name:(p.tu==='x'?p.tq+' '+p.tn:p.tu==='u'?p.tq+' unid.':p.tu==='g'?Math.round(p.tq)+' g':p.tq+' '+p.tu)+' de '+(p.name||'produto da tabela')}
 async function calcItem(p){let name=p.name;
  if(p.mode==='t'){const t=await scanLabel(p.photo);name=name||t.name||'Produto';const key=nk(name);let gr=p.tq,desc;
-  if(p.tu==='u'){if(!t.uw)throw new Error('A tabela não diz o peso de 1 unidade. Escolha gramas ou uma medida caseira.');gr=p.tq*t.uw;desc=p.tq+' unid.'}
+  if(p.tu==='u'||p.tu==='x'){const un=p.tu==='x'?p.tn:'unid.';if(!t.uw)throw new Error('A tabela não diz quantas '+(p.tu==='x'?p.tn:'unidades')+' tem na porção. Escolha gramas ou uma medida caseira.');gr=p.tq*t.uw;desc=p.tq+' '+un+' (~'+Math.round(gr)+' g)'}
   else if(p.tu==='g'){desc=Math.round(p.tq)+' g'}
   else{const r=await lookup(name,p.tu);if(!r.g)throw new Error('A IA não soube o peso de 1 '+p.tu+' desse produto. Use gramas.');gr=p.tq*r.g;desc=p.tq+' '+p.tu+' (~'+Math.round(gr)+' g)'}
   D.fd[key]=Object.assign(D.fd[key]||{m:{}},{n:name,k:t.k,c:t.c,uw:t.uw||0});
@@ -208,9 +208,9 @@ async function calcItem(p){let name=p.name;
   const gr=p.mq*f.m[p.mu];return{f:f.n||name,m:p.mq+' '+p.mu+' (~'+Math.round(gr)+' g)',q:1,kcal:f.k*gr/100,carb:f.c*gr/100}}
  let f=D.fd[key];if(!(f&&f.k)){const r=await lookup(name,null);f=D.fd[key]=Object.assign(D.fd[key]||{m:{}},{n:name,k:r.k,c:r.c,s:r.src})}
  return{f:f.n||name,m:Math.round(p.g)+' g'+(f.s?' · '+f.s:''),q:1,kcal:f.k*p.g/100,carb:f.c*p.g/100}}
-function addFood(){const st=$('#fs');const name=$('#fn').value.trim(),g=+$('#fg').value,mq=+$('#mq').value,mu=$('#mu').value,tq=+$('#tq').value,tu=$('#tu').value;
+function addFood(){const st=$('#fs');const name=$('#fn').value.trim(),g=+$('#fg').value,mq=+$('#mq').value,mu=$('#mu').value,tq=+$('#tq').value,tu=$('#tu').value,tn=($('#tun')&&$('#tun').value.trim())||'';
  let p=null;
- if(labPhoto&&tq)p={mode:'t',name,photo:labPhoto,tq,tu};
+ if(labPhoto&&tq){if(tu==='x'&&!tn){st.innerHTML='<span style="color:var(--y)">Escreva o nome da medida (ex: quadradinhos).</span>';return}p={mode:'t',name,photo:labPhoto,tq,tu,tn}}
  else if(mq){if(!name){st.innerHTML='<span style="color:var(--y)">Digite o nome da comida.</span>';return}p={mode:'m',name,mq,mu}}
  else if(g){if(!name){st.innerHTML='<span style="color:var(--y)">Digite o nome da comida.</span>';return}p={mode:'g',name,g}}
  if(!p){st.innerHTML='<span style="color:var(--y)">Preencha pelo menos uma forma: gramas, medida caseira ou foto da tabela com a quantidade.</span>';return}
@@ -306,7 +306,7 @@ ref(){return`<div class="card"><h2>🍽 Adicionar alimento</h2>
  <div class="opt"><b>🥄 Medida caseira</b><div class="row"><input id="mq" type="number" step="0.5" inputmode="decimal" placeholder="qtd" style="max-width:90px"><select id="mu">${MEDS.map(m=>`<option>${m}</option>`).join('')}</select></div></div>
  <div class="or">ou</div>
  <div class="opt"><b>📋 Foto da tabela nutricional</b><input type="file" accept="image/*" onchange="pickLab(this)"><div id="lbv"></div>
-  <div class="row"><div><label>Quanto comeu</label><input id="tq" type="number" inputmode="decimal" placeholder="qtd"></div><div><label>Em</label><select id="tu"><option value="g">gramas</option><option value="u">unidades</option>${MEDS.filter(m=>m!=='unidade').map(m=>`<option>${m}</option>`).join('')}</select></div></div></div>
+  <div class="row"><div><label>Quanto comeu</label><input id="tq" type="number" inputmode="decimal" placeholder="qtd"></div><div><label>Em</label><select id="tu" onchange="$('#tun').style.display=this.value==='x'?'block':'none'"><option value="g">gramas</option><option value="u">unidades</option><option value="x">✏️ Outra (escrever o nome)</option>${MEDS.filter(m=>m!=='unidade').map(m=>`<option>${m}</option>`).join('')}</select><input id="tun" placeholder="ex: quadradinhos, biscoitos, barrinhas" style="display:none;margin-top:6px"></div></div></div>
  <button onclick="addFood()">+ Adicionar à refeição</button><div class="mut" id="fs" style="margin-top:6px">Preencha <b>uma</b> das 3 formas e adicione quantos alimentos quiser. As calorias são calculadas quando você tocar em <b>Salvar refeição</b>.</div></div>
  <div class="card"><h2>🍽 Sua refeição</h2>
  
@@ -361,7 +361,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="warn"><b>Base científica:</b> metabolismo basal pela equação de Mifflin-St Jeor (a mais indicada para sobrepeso/obesidade; erro individual possível de ~10%). Gasto diário = basal × PAL (relatório FAO/OMS/UNU 2001: sedentário 1,40–1,69, no próprio relatório ~1,55; 1 h/dia de exercício moderado/intenso leva a ~1,75; ativo 1,70–1,99; muito ativo 2,00–2,40). A perda real costuma ficar <b>abaixo</b> da calculada com o tempo: ajuste a meta pela balança a cada 2-3 semanas. O diabetes <b>não entra</b> no cálculo: a glicemia é só acompanhamento.</div>
  <div class="warn">Estimativas gerais. Doses de insulina e metas devem ser confirmadas com seu endocrinólogo/nutricionista. Nunca use este app como única base para dosar insulina.</div></div>`:''}
  ${hallHtml()}
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 14. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 15. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
