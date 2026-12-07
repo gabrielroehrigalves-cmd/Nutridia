@@ -219,7 +219,7 @@ function addFood(){const st=$('#fs');const name=$('#fn').value.trim(),g=+$('#fg'
  st.innerHTML='Adicionado ✓ Adicione mais alimentos ou toque em <b>Salvar refeição</b>.';showIts()}
 function updSum(){const c=calc();const ds=[...new Set(D.meals.map(m=>day(m.t)))];
  ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};D.sum[d]={k:t.k,c:t.c,g:c?c.tdee:o.g,mk:c?c.kcal:o.mk,mc:c?c.carb:o.mc}})}
-function purge(){updSum();const h=36e5;D.meals=D.meals.filter(m=>m.t>=iso(48*h));D.ex=D.ex.filter(e=>e.t>=iso(48*h));D.gl=D.gl.filter(g=>g.t>=iso(720*h))}
+function purge(){updSum();const h=36e5;D.meals=D.meals.filter(m=>m.t>=iso(720*h));D.meals.forEach(m=>{if(m.photo&&m.t<iso(48*h))delete m.photo});D.ex=D.ex.filter(e=>e.t>=iso(720*h));D.gl=D.gl.filter(g=>g.t>=iso(720*h))}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(D));return true}catch(e){return false}};
 
 const nowL=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -262,6 +262,12 @@ function calc(){const p=P();if(!p.w||!p.h||!p.a)return null;
  const prot=Math.round(1.6*p.w);const wk=(def*7/7700).toFixed(2);
  return{tmb:Math.round(tmb),tdee:Math.round(tdee),kcal,carb,prot,wk,imc:(p.w/((p.h/100)**2)).toFixed(1),lo:Math.round(tmb*0.9),hi:Math.round(tmb*1.1)}}
 function tot(d){let k=0,c=0;D.meals.filter(m=>day(m.t)===d).forEach(m=>{k+=m.kcal;c+=m.carb});return{k:Math.round(k),c:Math.round(c)}}
+function tlHtml(d){
+ const ev=[...D.gl.filter(g=>day(g.t)===d).map(g=>({t:g.t,x:`🩸 ${g.v?'<b>'+g.v+'</b> mg/dL':'insulina'} ${g.u?'· 💉 '+g.u+'U '+(g.ty||''):''} ${g.n||''}`})),
+  ...D.meals.filter(m=>day(m.t)===d).map(m=>({t:m.t,x:`🍽 <b>${m.type}</b> · ${Math.round(m.kcal)} kcal · ${Math.round(m.carb)}g carb<br><span class="mut">${m.items.map(i=>(i.q===1?'':i.q+'x ')+i.m+' de '+i.f).join(', ')}</span>`})),
+  ...D.ex.filter(e=>day(e.t)===d).map(e=>({t:e.t,x:`🏃 <b>${e.type}</b> ${e.dur}min · antes ${e.gb||'-'} → depois ${e.ga||'-'} ${e.drop==='sim'?'⚠️ abaixou':''}`}))].sort((a,b)=>a.t<b.t?-1:1);
+ return ev.length?ev.map(e=>`<div class="it"><span>${e.x}</span><span class="mut">${tm(e.t)}</span></div>`).join(''):'<div class="mut">Nada registrado.</div>'}
+
 const col=g=>g<70?'#ff5a6a':g>180?'#ffc94d':'var(--g)';
 function chart(list){if(!list.length)return'<div class="mut">Sem registros hoje.</div>';
  const W=320,H=120,X=g=>{const [h,m]=tm(g.t).split(':');return(+h*60+ +m)/1440*W};
@@ -284,11 +290,8 @@ hoje(){const d=day(nowL()),c=calc(),t=tot(d);
  else h+=`<div class="warn">Preencha seu <b>Perfil</b> para calcular suas metas.</div>`;
  h+=`<div class="mut">Insulina hoje: <b>${ins} U</b> · Restam: ${c?Math.max(0,c.kcal+exToday()-t.k)+' kcal / '+Math.max(0,c.carb-t.c)+' g carb':'-'}</div></div>
  ${c?overHtml(t,c.kcal+exToday()):''}<div class="card"><div class="row" style="align-items:center"><h2 style="margin:0">Glicemia</h2>${lastG?`<div style="text-align:right;flex:0 0 auto"><span class="big" style="color:${col(+lastG.v)}">${lastG.v}</span> <span class="mut">mg/dL · ${tm(lastG.t)}</span></div>`:''}</div>${chart(gl.map(g=>({t:g.t,v:+g.v||0,u:+g.u||0})))}</div>
- <div class="card"><h2>Linha do tempo</h2><div class="mut">Comidas e esportes ficam 48h · glicemia e insulina 30 dias.</div>`;
- const ev=[...D.gl.filter(g=>day(g.t)===d).map(g=>({t:g.t,x:`🩸 ${g.v?'<b>'+g.v+'</b> mg/dL':'insulina'} ${g.u?'· 💉 '+g.u+'U '+(g.ty||''):''} ${g.n||''}`})),
-  ...D.meals.filter(m=>day(m.t)===d).map(m=>({t:m.t,x:`🍽 <b>${m.type}</b> · ${Math.round(m.kcal)} kcal · ${Math.round(m.carb)}g carb<br><span class="mut">${m.items.map(i=>(i.q===1?'':i.q+'x ')+i.m+' de '+i.f).join(', ')}</span>`})),
-  ...D.ex.filter(e=>day(e.t)===d).map(e=>({t:e.t,x:`🏃 <b>${e.type}</b> ${e.dur}min · antes ${e.gb||'-'} → depois ${e.ga||'-'} ${e.drop==='sim'?'⚠️ abaixou':''}`}))].sort((a,b)=>a.t<b.t?-1:1);
- h+=ev.length?ev.map(e=>`<div class="it"><span>${e.x}</span><span class="mut">${tm(e.t)}</span></div>`).join(''):'<div class="mut">Nada registrado ainda.</div>';
+ <div class="card"><h2>Linha do tempo</h2><div class="mut">Tudo fica guardado por 30 dias. Veja os dias anteriores na aba Dias.</div>`;
+ h+=tlHtml(d);
  return h+'</div>'},
 gli(){const L=[...D.gl].sort((a,b)=>a.t<b.t?1:-1).slice(0,15);
  return`<div class="card"><h2>🩸 Glicemia & Insulina</h2><div class="mut">Registre a qualquer hora, dentro ou fora das refeições.</div>
@@ -333,14 +336,19 @@ esp(){const L=[...D.ex].sort((a,b)=>a.t<b.t?1:-1).slice(0,8);
  <label>Observações</label><textarea id="en" rows="2"></textarea>
  <button onclick="addE()">Salvar atividade</button></div>
  <div class="card"><h2>Histórico</h2>${L.map(e=>`<div class="it"><span><b>${e.type}</b> ${e.dur||'?'}min<br><span class="mut">${e.burn?'~'+e.burn+' kcal · ':''}glic: ${e.gb||'-'} → ${e.gd||'-'} → ${e.ga||'-'} · insulina ${e.ib||0}/${e.id||0}/${e.ia||0}U ${e.drop!=='não'?'· ⚠️ '+e.drop:''}</span></span><span class="mut">${fmtD(e.t)} <a href="#" onclick="del('ex','${e.id0}');return false">✕</a></span></div>`).join('')||'<div class="mut">Vazio.</div>'}</div>`},
-dias(){updSum();save();const L=Object.keys(D.sum).sort().reverse();
+dias(){updSum();save();
+ if(D.vd){const k=D.vd,gl=D.gl.filter(g=>day(g.t)===k).sort((a,b)=>a.t<b.t?-1:1),sm=D.sum[k];
+  return`<div class="card"><button class="s" style="margin:0 0 10px" onclick="D.vd=null;render();scrollTo(0,0)">← Voltar aos dias</button><h2>📅 ${k.slice(8)}/${k.slice(5,7)}/${k.slice(0,4)}</h2><div class="mut">Dia completo (das 6h às 5h59)${sm?' · ingerido '+sm.k+' kcal · '+sm.c+' g carb':''}</div></div>
+  <div class="card"><h2>Glicemia</h2>${chart(gl.map(g=>({t:g.t,v:+g.v||0,u:+g.u||0})))}</div>
+  <div class="card"><h2>Linha do tempo</h2>${tlHtml(k)}</div>`}
+ const keys=new Set([...Object.keys(D.sum),...D.gl.map(g=>day(g.t)),...D.meals.map(m=>day(m.t)),...D.ex.map(e=>day(e.t))]);const L=[...keys].sort().reverse();
  const bal=d=>d.g?d.g-d.k:null;
  const w=L.slice(0,7).map(k=>bal(D.sum[k])).filter(x=>x!==null);const sw=w.reduce((a,b)=>a+b,0);
- let h=wtHtml()+`<div class="card"><h2>📅 Resumo dos dias</h2><div class="mut">Guarda só o total de cada dia (sem os alimentos). <b>Gasto</b> = o que seu corpo queima no dia. <b>Ingerido</b> = o que você comeu.</div>`;
+ let h=wtHtml()+`<div class="card"><h2>📅 Resumo dos dias</h2><div class="mut">Toque em um dia para ver o registro completo (30 dias). <b>Gasto</b> = o que seu corpo queima no dia. <b>Ingerido</b> = o que você comeu.</div>`;
  if(w.length)h+=`<div class="big" style="color:${sw>=0?'var(--g)':'var(--r)'}">${sw>=0?'+':''}${Math.round(sw)} kcal</div><div class="mut">saldo dos últimos ${w.length} dias · ${sw>=0?'comeu menos do que gastou 👍 (~'+(sw/7700).toFixed(2)+' kg a menos)':'comeu mais do que gastou ⚠️'}</div>`;
  h+='</div>';
- h+=L.length?L.map(k=>{const d=D.sum[k],b=bal(d),ok=b!==null&&b>=0,cok=d.mc?d.c<=d.mc:null;
-  return`<div class="card"><div class="it" style="border:0"><b>${k.slice(8)}/${k.slice(5,7)}/${k.slice(0,4)}</b><span class="tag" style="background:${b===null?'#999':ok?'var(--g)':'var(--r)'}">${b===null?'sem perfil':ok?'POSITIVO':'NEGATIVO'}</span></div>
+ h+=L.length?L.map(k=>{const d=D.sum[k]||{k:0,c:0};if(!D.sum[k])return`<div class="card" onclick="D.vd='${k}';render();scrollTo(0,0)" style="cursor:pointer"><div class="it" style="border:0"><b>${k.slice(8)}/${k.slice(5,7)}/${k.slice(0,4)}</b><span class="mut">só glicemia/insulina · ver ›</span></div></div>`;const b=bal(d),ok=b!==null&&b>=0,cok=d.mc?d.c<=d.mc:null;
+   return`<div class="card" onclick="D.vd='${k}';render();scrollTo(0,0)" style="cursor:pointer"><div class="it" style="border:0"><b>${k.slice(8)}/${k.slice(5,7)}/${k.slice(0,4)} ›</b><span class="tag" style="background:${b===null?'#999':ok?'var(--g)':'var(--r)'}">${b===null?'sem perfil':ok?'POSITIVO':'NEGATIVO'}</span></div>
   <div class="it"><span>Gasto do dia</span><b>${d.g||'-'} kcal</b></div><div class="it"><span>Ingerido</span><b>${d.k} kcal</b></div>
   <div class="it"><span>Saldo</span><b style="color:${ok?'var(--g)':'var(--r)'}">${b===null?'-':(b>=0?'+':'')+Math.round(b)+' kcal ('+(ok?'abaixo':'acima')+')'}</b></div>
   <div class="it"><span>Meta de calorias</span><b>${d.mk||'-'} kcal ${d.mk?(d.k<=d.mk?'✅':'❌'):''}</b></div>
@@ -362,7 +370,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="warn"><b>Base científica:</b> metabolismo basal pela equação de Mifflin-St Jeor (a mais indicada para sobrepeso/obesidade; erro individual possível de ~10%). Gasto diário = basal × PAL (relatório FAO/OMS/UNU 2001: sedentário 1,40–1,69, no próprio relatório ~1,55; 1 h/dia de exercício moderado/intenso leva a ~1,75; ativo 1,70–1,99; muito ativo 2,00–2,40). A perda real costuma ficar <b>abaixo</b> da calculada com o tempo: ajuste a meta pela balança a cada 2-3 semanas. O diabetes <b>não entra</b> no cálculo: a glicemia é só acompanhamento.</div>
  <div class="warn">Estimativas gerais. Doses de insulina e metas devem ser confirmadas com seu endocrinólogo/nutricionista. Nunca use este app como única base para dosar insulina.</div></div>`:''}
  ${hallHtml()}
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 16. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 17. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
@@ -390,7 +398,7 @@ function applyTheme(){let r=0;try{const c=calc();if(c){r=tot(day(nowL())).k/(c.k
 function render(){applyTheme();$('#v').innerHTML=views[tab]();
  $('#nav').innerHTML=[['hoje','Hoje'],['gli','Glicemia'],['ref','Comida'],['esp','Esporte'],['dias','Dias'],['per','Perfil']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${ico(t[0])}${t[1]}</button>`).join('');
  if(tab==='ref'){showIts()}}
-function go(t){tab=t;render();scrollTo(0,0)}
+function go(t){if(t!=='dias')D.vd=null;tab=t;render();scrollTo(0,0)}
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function addG(){const v=+$('#gv').value,u=+$('#gu').value;if(!v&&!u)return alert2('Informe glicemia ou insulina');
  D.gl.push({id:id(),t:$('#gt').value||nowL(),v:v||'',u:u||'',ty:$('#gty').value,c:$('#gc').value,n:$('#gn').value});save();
