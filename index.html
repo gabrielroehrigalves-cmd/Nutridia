@@ -6,32 +6,32 @@
 :root{--g:#2dff8a;--g2:#00d4a0;--bg:#05080a;--c:#0e1512;--c2:#131d18;--t:#eafff3;--m:#8aa395;--r:#ff5a6a;--y:#ffc94d;--b:#5aa9ff;--line:#1b2a22;--on:#03130b;--gs:hsla(145,100%,58%,.45);--gs2:hsla(145,100%,58%,.12)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font:16px -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:96px}
-header{background:linear-gradient(180deg,#0b1a12,#05080a);padding:14px 18px 12px;padding-top:max(16px,env(safe-area-inset-top));font-weight:800;font-size:22px;letter-spacing:-.3px;color:var(--g);border-bottom:1px solid var(--line)}
+header{background:linear-gradient(180deg,var(--hd),var(--bg));padding:14px 18px 12px;padding-top:max(16px,env(safe-area-inset-top));font-weight:800;font-size:22px;letter-spacing:-.3px;color:var(--g);border-bottom:1px solid var(--line)}
 header span{color:var(--m)!important;font-weight:500!important;font-size:12px!important;display:block;letter-spacing:0}
 main{padding:12px;max-width:560px;margin:auto}
 .card{background:var(--c);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 0 18px var(--gs2)}
 h2{margin:0 0 8px;font-size:17px;font-weight:800}
 label{display:block;font-size:12px;color:var(--m);margin:10px 0 4px}
-input,select,textarea{width:100%;padding:12px;border:1px solid #234032;border-radius:12px;font:inherit;background:#09100c;color:var(--t);color-scheme:dark}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--bd);border-radius:12px;font:inherit;background:var(--in);color:var(--t);color-scheme:dark}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gs2)}
-#sg{display:flex;flex-direction:column;margin-top:4px}#sg button{text-align:left;background:#0d1a13;color:var(--t);border:1px solid #234032;border-radius:10px;padding:10px 12px;margin-top:3px;font:inherit;width:100%}
+#sg{display:flex;flex-direction:column;margin-top:4px}#sg button{text-align:left;background:var(--sb);color:var(--t);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-top:3px;font:inherit;width:100%}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--g)}
 a{color:var(--g)}
 button{border:0;border-radius:14px;padding:13px 14px;font:inherit;font-weight:800;background:linear-gradient(135deg,var(--g),var(--g2));color:var(--on);width:100%;margin-top:10px;box-shadow:0 0 16px var(--gs)}
 button:active{transform:scale(.98)}
-button.s{background:var(--c2);color:var(--t);border:1px solid #234032;box-shadow:none}
+button.s{background:var(--c2);color:var(--t);border:1px solid var(--bd);box-shadow:none}
 button.sm{width:auto;padding:6px 10px;margin:0;font-size:13px}
 .row{display:flex;gap:8px}.row>*{flex:1}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0a100dee;backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 2px env(safe-area-inset-bottom)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--nv);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 2px env(safe-area-inset-bottom)}
 nav button{background:none;color:var(--m);border-radius:12px;margin:0;padding:7px 0 6px;font-size:10px;font-weight:600;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button.on{color:var(--g)}nav button.on svg{filter:drop-shadow(0 0 5px var(--gs))}
-.bar{height:9px;background:#16241c;border-radius:9px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--g2),var(--g))}
+.bar{height:9px;background:var(--bar);border-radius:9px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--g2),var(--g))}
 .big{font-size:28px;font-weight:800;letter-spacing:-.5px}.mut{color:var(--m);font-size:13px}
 .it{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.it:last-child{border:0}
 .tag{font-size:11px;padding:3px 9px;border-radius:9px;color:var(--on);font-weight:800}
 .chip{display:inline-block;padding:5px 12px;border-radius:20px;background:var(--g);color:var(--on);font-weight:800;font-size:12px}
 .warn{background:#1c1a0c;border-left:4px solid var(--y);padding:10px;border-radius:12px;font-size:13px;margin-top:8px;color:#f3e7b3}
-.ok{background:#0c2016!important;border-color:var(--g)!important;color:#c8ffe0!important}
+.ok{background:var(--okb)!important;border-color:var(--g)!important;color:var(--okt)!important}
 details summary{cursor:pointer;padding:6px 0}.opt{background:var(--c2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}.opt b{display:block;margin-bottom:6px;font-size:14px}.or{text-align:center;color:var(--m);font-size:12px;margin:6px 0 0;letter-spacing:2px;text-transform:uppercase}
 img.ph{width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-top:8px}
 .hide{display:none}
@@ -98,7 +98,7 @@ function wtHtml(){const p=P(),A=[...D.wt].sort((a,b)=>a.t<b.t?-1:1),L=A.filter(x
  if(PH.length){const f=PH[0],l=PH[PH.length-1];
   h+=`<h2 style="margin-top:12px">📸 Antes e depois</h2><div class="row"><div><img class="ph" src="${f.ph}"><div class="mut">${fmtD(f.t)}</div></div>${PH.length>1?`<div><img class="ph" src="${l.ph}"><div class="mut">${fmtD(l.t)}</div></div>`:''}</div>`}
  const r=L.length>1?calib():null;
- if(r&&r.pal&&p.auto!==false)h+=`<div class="warn" style="background:#0c2016;border-color:var(--g);color:#c8ffe0"><b>Ajuste automático ativo.</b> Em ${r.n} dias você foi de ${r.w0} para ~${r.w1.toFixed(1)} kg comendo ~${r.ei} kcal/dia (${r.useReal?'média real dos seus registros':'sua meta, pois há poucos dias registrados'}). Seu gasto diário estimado agora: <b>${Math.round(calc().tdee)} kcal</b> (PAL ${r.pal.toFixed(2)}).</div>`;
+ if(r&&r.pal&&p.auto!==false)h+=`<div class="warn" style="background:var(--okb);border-color:var(--g);color:#c8ffe0"><b>Ajuste automático ativo.</b> Em ${r.n} dias você foi de ${r.w0} para ~${r.w1.toFixed(1)} kg comendo ~${r.ei} kcal/dia (${r.useReal?'média real dos seus registros':'sua meta, pois há poucos dias registrados'}). Seu gasto diário estimado agora: <b>${Math.round(calc().tdee)} kcal</b> (PAL ${r.pal.toFixed(2)}).</div>`;
  else if(r&&r.need)h+=`<div class="mut" style="margin-top:6px">Ajuste automático: ${r.need}.</div>`;
  if(A.length)h+=`<h2 style="margin-top:12px">Histórico</h2>`+[...A].reverse().slice(0,15).map(x=>`<div class="it"><span>${x.w?'<b>'+x.w+' kg</b> ':''}${x.c?'📏 '+x.c+' cm ':''}${x.ph?'📸':''}</span><span class="mut">${fmtD(x.t)} <a href="#" onclick="D.wt=D.wt.filter(y=>y.id!=='${x.id}');applyCalib();save();render();return false">✕</a></span></div>`).join('');
  return h+'</div>'}
@@ -262,14 +262,15 @@ function calc(){const p=P();if(!p.w||!p.h||!p.a)return null;
  const prot=Math.round(1.6*p.w);const wk=(def*7/7700).toFixed(2);
  return{tmb:Math.round(tmb),tdee:Math.round(tdee),kcal,carb,prot,wk,imc:(p.w/((p.h/100)**2)).toFixed(1),lo:Math.round(tmb*0.9),hi:Math.round(tmb*1.1)}}
 function tot(d){let k=0,c=0;D.meals.filter(m=>day(m.t)===d).forEach(m=>{k+=m.kcal;c+=m.carb});return{k:Math.round(k),c:Math.round(c)}}
-const col=g=>g<70?'#ff5a6a':g>180?'#ffc94d':'#2dff8a';
-function chart(list){if(!list.length)return'<div class="mut">Sem medições hoje.</div>';
- const W=320,H=120,xs=list.map(g=>{const [h,m]=tm(g.t).split(':');return(+h*60+ +m)/1440*W});
- const y=g=>H-Math.min(g,350)/350*H;
- let s=`<svg viewBox="0 0 ${W} ${H+14}" width="100%"><rect x="0" y="${y(180)}" width="${W}" height="${y(70)-y(180)}" fill="#1f8a5b22"/>`;
- list.forEach((g,i)=>{if(i)s+=`<line x1="${xs[i-1]}" y1="${y(list[i-1].v)}" x2="${xs[i]}" y2="${y(g.v)}" stroke="#999"/>`});
- list.forEach((g,i)=>s+=`<circle cx="${xs[i]}" cy="${y(g.v)}" r="5" fill="${col(g.v)}"/>`);
- return s+`<text x="0" y="${H+12}" font-size="10" fill="#888">0h</text><text x="${W-18}" y="${H+12}" font-size="10" fill="#888">24h</text></svg>`}
+const col=g=>g<70?'#ff5a6a':g>180?'#ffc94d':'var(--g)';
+function chart(list){if(!list.length)return'<div class="mut">Sem registros hoje.</div>';
+ const W=320,H=120,X=g=>{const [h,m]=tm(g.t).split(':');return(+h*60+ +m)/1440*W};
+ const y=g=>H-Math.min(g,350)/350*H,V=list.filter(g=>g.v>0);
+ let s=`<svg viewBox="0 0 ${W} ${H+14}" width="100%"><rect x="0" y="${y(180)}" width="${W}" height="${y(70)-y(180)}" style="fill:var(--gs2)"/>`;
+ V.forEach((g,i)=>{if(i)s+=`<line x1="${X(V[i-1])}" y1="${y(V[i-1].v)}" x2="${X(g)}" y2="${y(g.v)}" stroke="#999"/>`});
+ V.forEach(g=>{s+=`<circle cx="${X(g)}" cy="${y(g.v)}" r="5" style="fill:${col(g.v)}"/>`;if(g.u>0)s+=`<circle cx="${X(g)}" cy="${y(g.v)}" r="9" fill="none" stroke-width="1.8" style="stroke:var(--b)"/>`});
+ list.filter(g=>!(g.v>0)&&g.u>0).forEach(g=>{s+=`<circle cx="${X(g)}" cy="${H-8}" r="6" fill="none" stroke-width="2" style="stroke:var(--b)"/>`});
+ return s+`<text x="0" y="${H+12}" font-size="10" fill="#888">0h</text><text x="${W-18}" y="${H+12}" font-size="10" fill="#888">24h</text><text x="${W/2-60}" y="${H+12}" font-size="9" fill="#888">○ insulina só · ◉ com glicemia</text></svg>`}
 const views={
 hoje(){const d=day(nowL()),c=calc(),t=tot(d);
  const gl=D.gl.filter(g=>day(g.t)===d).sort((a,b)=>a.t<b.t?-1:1);
@@ -277,14 +278,14 @@ hoje(){const d=day(nowL()),c=calc(),t=tot(d);
  const lastG=[...D.gl].filter(g=>g.v).sort((a,b)=>a.t<b.t?1:-1)[0];
  let h=`<div class="card"><div class="mut">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</div>`;
  if(c){const ex=exToday(),lim=c.kcal+ex,pk=Math.min(1,t.k/lim),pc=Math.min(100,t.c/c.carb*100),over=t.k>lim,R=52,CI=2*Math.PI*R;
-  h+=`<div class="row" style="align-items:center;margin-top:8px"><svg width="124" height="124" viewBox="0 0 124 124" style="flex:0 0 124px"><circle cx="62" cy="62" r="52" fill="none" stroke="#16241c" stroke-width="12"/><circle cx="62" cy="62" r="52" fill="none" stroke="hsl(${applyTheme()},100%,58%)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(CI*pk).toFixed(1)} ${CI.toFixed(1)}" transform="rotate(-90 62 62)" style="filter:drop-shadow(0 0 6px var(--gs))"/><text x="62" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="#eafff3">${t.k}</text><text x="62" y="80" text-anchor="middle" font-size="10" fill="#8aa395">de ${lim} kcal</text></svg>
+  h+=`<div class="row" style="align-items:center;margin-top:8px"><svg width="124" height="124" viewBox="0 0 124 124" style="flex:0 0 124px"><circle cx="62" cy="62" r="52" fill="none" stroke="var(--bar)" stroke-width="12"/><circle cx="62" cy="62" r="52" fill="none" stroke="hsl(${applyTheme()},100%,58%)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(CI*pk).toFixed(1)} ${CI.toFixed(1)}" transform="rotate(-90 62 62)" style="filter:drop-shadow(0 0 6px var(--gs))"/><text x="62" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="#eafff3">${t.k}</text><text x="62" y="80" text-anchor="middle" font-size="10" fill="#8aa395">de ${lim} kcal</text></svg>
   <div><div class="mut">${over?'Acima da meta':'Restam hoje'}</div><div class="big" style="color:${over?'var(--r)':'var(--t)'}">${Math.abs(lim-t.k)} kcal</div>${ex?`<div class="mut">inclui +${ex} kcal do treino</div>`:''}<span class="chip" style="margin-top:6px">${over?'Passou do limite':pk>=.9?'Quase no limite':pk>=.7?'Atenção':'No caminho ✓'}</span></div></div>
   <div class="mut" style="margin-top:12px">Carboidratos · ${t.c} / ${c.carb} g</div><div class="bar"><i style="width:${pc}%;${t.c>c.carb?'background:linear-gradient(90deg,#ff8a3d,#ff3b4e)':''}"></i></div>`}
  else h+=`<div class="warn">Preencha seu <b>Perfil</b> para calcular suas metas.</div>`;
  h+=`<div class="mut">Insulina hoje: <b>${ins} U</b> · Restam: ${c?Math.max(0,c.kcal+exToday()-t.k)+' kcal / '+Math.max(0,c.carb-t.c)+' g carb':'-'}</div></div>
- ${c?overHtml(t,c.kcal+exToday()):''}<div class="card"><div class="row" style="align-items:center"><h2 style="margin:0">Glicemia</h2>${lastG?`<div style="text-align:right;flex:0 0 auto"><span class="big" style="color:${col(+lastG.v)}">${lastG.v}</span> <span class="mut">mg/dL · ${tm(lastG.t)}</span></div>`:''}</div>${chart(gl.map(g=>({t:g.t,v:+g.v})))}</div>
+ ${c?overHtml(t,c.kcal+exToday()):''}<div class="card"><div class="row" style="align-items:center"><h2 style="margin:0">Glicemia</h2>${lastG?`<div style="text-align:right;flex:0 0 auto"><span class="big" style="color:${col(+lastG.v)}">${lastG.v}</span> <span class="mut">mg/dL · ${tm(lastG.t)}</span></div>`:''}</div>${chart(gl.map(g=>({t:g.t,v:+g.v||0,u:+g.u||0})))}</div>
  <div class="card"><h2>Linha do tempo</h2><div class="mut">Comidas e esportes ficam 48h · glicemia e insulina 30 dias.</div>`;
- const ev=[...D.gl.filter(g=>day(g.t)===d).map(g=>({t:g.t,x:`🩸 <b>${g.v}</b> mg/dL ${g.u?'· 💉 '+g.u+'U '+(g.ty||''):''} ${g.n||''}`})),
+ const ev=[...D.gl.filter(g=>day(g.t)===d).map(g=>({t:g.t,x:`🩸 ${g.v?'<b>'+g.v+'</b> mg/dL':'insulina'} ${g.u?'· 💉 '+g.u+'U '+(g.ty||''):''} ${g.n||''}`})),
   ...D.meals.filter(m=>day(m.t)===d).map(m=>({t:m.t,x:`🍽 <b>${m.type}</b> · ${Math.round(m.kcal)} kcal · ${Math.round(m.carb)}g carb<br><span class="mut">${m.items.map(i=>(i.q===1?'':i.q+'x ')+i.m+' de '+i.f).join(', ')}</span>`})),
   ...D.ex.filter(e=>day(e.t)===d).map(e=>({t:e.t,x:`🏃 <b>${e.type}</b> ${e.dur}min · antes ${e.gb||'-'} → depois ${e.ga||'-'} ${e.drop==='sim'?'⚠️ abaixou':''}`}))].sort((a,b)=>a.t<b.t?-1:1);
  h+=ev.length?ev.map(e=>`<div class="it"><span>${e.x}</span><span class="mut">${tm(e.t)}</span></div>`).join(''):'<div class="mut">Nada registrado ainda.</div>';
@@ -298,7 +299,7 @@ gli(){const L=[...D.gl].sort((a,b)=>a.t<b.t?1:-1).slice(0,15);
  <label>Contexto</label><select id="gc"><option>Jejum</option><option>Antes da refeição</option><option>Após refeição</option><option>Ao deitar</option><option>Madrugada</option><option>Sintomas / outro</option></select>
  <label>Observação</label><input id="gn" placeholder="ex: tontura, correção, hipo tratada">
  <button onclick="addG()">Salvar registro</button></div>
- <div class="card"><h2>Últimos registros</h2>${L.map(g=>`<div class="it"><span><span class="tag" style="background:${col(g.v)}">${g.v}</span> ${g.u?'💉 '+g.u+'U '+(g.ty||''):''} <span class="mut">${g.c||''} ${g.n||''}</span></span><span class="mut">${fmtD(g.t)} <a href="#" onclick="del('gl','${g.id}');return false">✕</a></span></div>`).join('')||'<div class="mut">Vazio.</div>'}</div>`},
+ <div class="card"><h2>Últimos registros</h2>${L.map(g=>`<div class="it"><span>${g.v?`<span class="tag" style="background:${col(+g.v)}">${g.v}</span>`:'<span class="tag" style="background:none;border:2px solid var(--b);color:var(--b)">○</span>'} ${g.u?'💉 '+g.u+'U '+(g.ty||''):''} <span class="mut">${g.c||''} ${g.n||''}</span></span><span class="mut">${fmtD(g.t)} <a href="#" onclick="del('gl','${g.id}');return false">✕</a></span></div>`).join('')||'<div class="mut">Vazio.</div>'}</div>`},
 ref(){return`<div class="card"><h2>🍽 Adicionar alimento</h2>
  <label>Nome da comida</label><input id="fn" placeholder="ex: arroz, purê de batata, frango grelhado" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" enterkeyhint="done" oninput="sug()" onfocus="sug()"><div id="sg"></div>
  <div class="opt"><b>⚖️ Gramas pesadas</b><input id="fg" type="number" inputmode="decimal" placeholder="ex: 150"></div>
@@ -361,7 +362,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="warn"><b>Base científica:</b> metabolismo basal pela equação de Mifflin-St Jeor (a mais indicada para sobrepeso/obesidade; erro individual possível de ~10%). Gasto diário = basal × PAL (relatório FAO/OMS/UNU 2001: sedentário 1,40–1,69, no próprio relatório ~1,55; 1 h/dia de exercício moderado/intenso leva a ~1,75; ativo 1,70–1,99; muito ativo 2,00–2,40). A perda real costuma ficar <b>abaixo</b> da calculada com o tempo: ajuste a meta pela balança a cada 2-3 semanas. O diabetes <b>não entra</b> no cálculo: a glicemia é só acompanhamento.</div>
  <div class="warn">Estimativas gerais. Doses de insulina e metas devem ser confirmadas com seu endocrinólogo/nutricionista. Nunca use este app como única base para dosar insulina.</div></div>`:''}
  ${hallHtml()}
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 15. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 16. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
@@ -384,6 +385,7 @@ const ico=k=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke
 function hueOf(r){const L=[[0,145],[.6,145],[.8,55],[.92,32],[1,5],[9,5]];for(let i=1;i<L.length;i++)if(r<=L[i][0]){const a=L[i-1],b=L[i],k=(r-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k}return 5}
 function applyTheme(){let r=0;try{const c=calc();if(c){r=tot(day(nowL())).k/(c.kcal+exToday())}}catch(e){}
  const h=Math.round(hueOf(r)),st=document.documentElement.style;st.setProperty('--g','hsl('+h+',100%,58%)');st.setProperty('--g2','hsl('+(h+(h>100?25:-6))+',100%,45%)');st.setProperty('--gs','hsla('+h+',100%,58%,.45)');st.setProperty('--gs2','hsla('+h+',100%,58%,.12)');
+ const V={'--bg':[25,3],'--c':[20,7],'--c2':[18,9],'--line':[22,13],'--bd':[28,19],'--in':[25,5],'--sb':[25,8],'--hd':[40,7],'--bar':[22,11],'--okb':[50,8]};for(const k in V)st.setProperty(k,'hsl('+h+','+V[k][0]+'%,'+V[k][1]+'%)');st.setProperty('--nv','hsla('+h+',25%,5%,.93)');st.setProperty('--t','hsl('+h+',100%,96%)');st.setProperty('--m','hsl('+h+',12%,60%)');st.setProperty('--okt','hsl('+h+',100%,90%)');
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content='#05080a';return h}
 function render(){applyTheme();$('#v').innerHTML=views[tab]();
  $('#nav').innerHTML=[['hoje','Hoje'],['gli','Glicemia'],['ref','Comida'],['esp','Esporte'],['dias','Dias'],['per','Perfil']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${ico(t[0])}${t[1]}</button>`).join('');
