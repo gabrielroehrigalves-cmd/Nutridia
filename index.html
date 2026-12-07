@@ -268,10 +268,10 @@ const mb=(n,v,goal,lim)=>{const pc=Math.min(100,v/goal*100),over=lim&&v>goal;ret
 function macHtml(t,c){const fg=Math.max(20,Math.round((c.kcal-4*c.prot-4*c.carb)/9)),fi=Math.round(c.kcal/1000*14);return mb('Proteína',t.p,c.prot,false)+mb('Gordura',t.f,fg,true)+mb('Fibras',t.b,fi,false)}
 function tot(d){let k=0,c=0,p=0,f=0,b=0;D.meals.filter(m=>day(m.t)===d).forEach(m=>{k+=m.kcal;c+=m.carb;p+=m.prot||0;f+=m.fat||0;b+=m.fib||0});return{k:Math.round(k),c:Math.round(c),p:Math.round(p),f:Math.round(f),b:Math.round(b)}}
 function tlHtml(d){
- const ev=[...(D.p.nd?[]:D.gl).filter(g=>day(g.t)===d).map(g=>({t:g.t,x:`🩸 ${g.v?'<b>'+g.v+'</b> mg/dL':'insulina'} ${g.u?'· 💉 '+g.u+'U '+(g.ty||''):''} ${g.n||''}`})),
-  ...D.meals.filter(m=>day(m.t)===d).map(m=>({t:m.t,x:`🍽 <b>${m.type}</b> · ${Math.round(m.kcal)} kcal · ${Math.round(m.carb)}g carb${m.prot?' · '+Math.round(m.prot)+'g prot':''}<br><span class="mut">${m.items.map(i=>(i.q===1?'':i.q+'x ')+i.m+' de '+i.f).join(', ')}</span>`})),
-  ...D.ex.filter(e=>day(e.t)===d).map(e=>({t:e.t,x:`🏃 <b>${e.type}</b> ${e.dur}min${D.p.nd?'':` · antes ${e.gb||'-'} → depois ${e.ga||'-'} ${e.drop==='sim'?'⚠️ abaixou':''}`}`}))].sort((a,b)=>a.t<b.t?-1:1);
- return ev.length?ev.map(e=>`<div class="it"><span>${e.x}</span><span class="mut">${tm(e.t)}</span></div>`).join(''):'<div class="mut">Nada registrado.</div>'}
+ const ev=[...(D.p.nd?[]:D.gl).filter(g=>day(g.t)===d).map(g=>({k:'gl',i:g.id,t:g.t,x:`🩸 ${g.v?'<b>'+g.v+'</b> mg/dL':'insulina'} ${g.u?'· 💉 '+g.u+'U '+(g.ty||''):''} ${g.n||''}`})),
+  ...D.meals.filter(m=>day(m.t)===d).map(m=>({k:'meals',i:m.id,t:m.t,x:`🍽 <b>${m.type}</b> · ${Math.round(m.kcal)} kcal · ${Math.round(m.carb)}g carb${m.prot?' · '+Math.round(m.prot)+'g prot':''}<br><span class="mut">${m.items.map(i=>(i.q===1?'':i.q+'x ')+i.m+' de '+i.f).join(', ')}</span>`})),
+  ...D.ex.filter(e=>day(e.t)===d).map(e=>({k:'ex',i:e.id0,t:e.t,x:`🏃 <b>${e.type}</b> ${e.dur}min${D.p.nd?'':` · antes ${e.gb||'-'} → depois ${e.ga||'-'} ${e.drop==='sim'?'⚠️ abaixou':''}`}`}))].sort((a,b)=>a.t<b.t?-1:1);
+ return ev.length?ev.map(e=>`<div class="it"><span>${e.x}</span><span class="mut" style="text-align:right">${tm(e.t)}<br><a href="#" style="font-size:18px;text-decoration:none" onclick="edt('${e.k}','${e.i}');return false">✏️</a></span></div>`).join(''):'<div class="mut">Nada registrado.</div>'}
 
 const col=g=>g<70?'#ff5a6a':g>180?'#ffc94d':'var(--g)';
 function chart(list){if(!list.length)return'<div class="mut">Sem registros hoje.</div>';
@@ -377,7 +377,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  ${hallHtml()}
  <div class="card"><h2>👩 Modo sem diabetes</h2><div class="mut">Esconde glicemia e insulina e desliga os avisos. Para quem só quer contar calorias.</div>
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 19. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 20. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
@@ -414,7 +414,31 @@ function addG(){const v=+$('#gv').value,u=+$('#gu').value;if(!v&&!u)return alert
  
  render();if(m)alert2(m)}
 function alert2(m){const d=document.createElement('div');d.className='warn';d.style.cssText='position:fixed;top:60px;left:12px;right:12px;z-index:9;box-shadow:0 4px 14px #0004';d.innerHTML=m+'<button class="sm" style="margin-top:6px" onclick="this.parentNode.remove()">OK</button>';document.body.appendChild(d)}
-function del(k,i){D[k]=D[k].filter(x=>(x.id||x.id0)!==i);save();render()}
+
+let ED=null;
+function edt(k,i){const x=D[k].find(o=>rid(k,o)===i);if(!x)return;ED={k,x};const nd=D.p.nd;
+ const F=(id,l,v,t,extra)=>`<label>${l}</label><input id="${id}" type="${t||'text'}" ${t==='number'?'step="any" inputmode="decimal"':''} value="${String(v==null?'':v).replace(/"/g,'&quot;')}" ${extra||''}>`;
+ let h=`<h2>✏️ Editar ${k==='gl'?'glicemia/insulina':k==='meals'?'refeição':'exercício'}</h2>`+F('e_t','Data e hora',x.t,'datetime-local');
+ if(k==='gl')h+=(nd?'':F('e_v','Glicemia (mg/dL)',x.v,'number')+F('e_u','Insulina (U)',x.u,'number')+F('e_ty','Tipo de insulina',x.ty)+F('e_c','Contexto',x.c))+F('e_n','Observação',x.n);
+ if(k==='ex'){h+=F('e_type','Nome',x.type)+F('e_dur','Duração (min)',x.dur,'number')+F('e_burn','Calorias gastas',x.burn,'number');if(!nd)h+=F('e_gb','Glicemia antes',x.gb,'number')+F('e_gd','Glicemia durante',x.gd,'number')+F('e_ga','Glicemia depois',x.ga,'number')+F('e_ib','Insulina antes (U)',x.ib,'number')+F('e_id','Insulina durante (U)',x.id,'number')+F('e_ia','Insulina depois (U)',x.ia,'number');h+=F('e_n','Observações',x.n)}
+ if(k==='meals'){h+=F('e_type','Nome da refeição',x.type);h+=x.items.map((it,n)=>`<div class="opt"><b>${String(it.f).replace(/</g,'&lt;')}</b><div class="mut">${String(it.m).replace(/</g,'&lt;')}</div>
+  <div class="row">${F('e_k'+n,'kcal',Math.round(it.kcal),'number')}${F('e_c'+n,'Carb (g)',Math.round(it.carb*10)/10,'number')}</div>
+  <div class="row">${F('e_p'+n,'Prot (g)',Math.round((it.prot||0)*10)/10,'number')}${F('e_f'+n,'Gord (g)',Math.round((it.fat||0)*10)/10,'number')}${F('e_b'+n,'Fibra (g)',Math.round((it.fib||0)*10)/10,'number')}</div>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--t)"><input type="checkbox" id="e_r${n}"> Remover este alimento</label></div>`).join('')}
+ const o=document.createElement('div');o.id='edo';o.style.cssText='position:fixed;inset:0;background:#000d;z-index:50;overflow:auto;padding:12px';
+ o.innerHTML=`<div class="card" style="max-width:560px;margin:auto">${h}<button onclick="edSave()">Salvar alterações</button><button class="s" onclick="edClose()">Cancelar</button><button class="s" style="color:var(--r)" onclick="edDel()">🗑 Excluir este registro</button></div>`;document.body.appendChild(o)}
+function edClose(){const o=document.getElementById('edo');if(o)o.remove();ED=null}
+function edDel(){if(!ED||!confirm('Excluir este registro?'))return;const{k,x}=ED;del(k,rid(k,x));edClose()}
+function edSave(){if(!ED)return;const{k,x}=ED,g=i=>{const e=document.getElementById(i);return e?e.value:''},n=i=>+g(i)||0;
+ x.t=g('e_t')||x.t;
+ if(k==='gl'){if(!D.p.nd){x.v=g('e_v')===''?'':n('e_v');x.u=g('e_u')===''?'':n('e_u');x.ty=g('e_ty');x.c=g('e_c')}x.n=g('e_n');if(!x.v&&!x.u){alert2('Informe glicemia ou insulina');return}}
+ if(k==='ex'){x.type=g('e_type')||x.type;x.dur=g('e_dur');x.burn=n('e_burn');x.n=g('e_n');if(!D.p.nd){['gb','gd','ga','ib','id','ia'].forEach(f=>x[f]=g('e_'+f))}}
+ if(k==='meals'){x.type=g('e_type')||x.type;const keep=[];x.items.forEach((it,i)=>{if(document.getElementById('e_r'+i).checked)return;it.kcal=n('e_k'+i);it.carb=n('e_c'+i);it.prot=n('e_p'+i);it.fat=n('e_f'+i);it.fib=n('e_b'+i);keep.push(it)});
+  if(!keep.length){if(confirm('Sem alimentos sobrando. Excluir a refeição inteira?'))edDel();return}
+  x.items=keep;x.kcal=keep.reduce((a,i)=>a+i.kcal,0);x.carb=keep.reduce((a,i)=>a+i.carb,0);x.prot=keep.reduce((a,i)=>a+i.prot,0);x.fat=keep.reduce((a,i)=>a+i.fat,0);x.fib=keep.reduce((a,i)=>a+i.fib,0)}
+ updSum();save();edClose();render()}
+function del(k,i){D[k]=D[k].filter(x=>rid(k,x)!==i);updSum();save();render()}
+const rid=(k,x)=>k==='ex'?x.id0:x.id;
 function fdCh(){const f=$('#fd').value;$('#fm').innerHTML=F[f].map((m,i)=>`<option value="${i}">${m[0]} (${Math.round(m[1]*10)/10} kcal)</option>`).join('');$('#man').classList.toggle('hide',f!==OUT)}
 function pickPh(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,800/im.width);c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);mealPhoto=c.toDataURL('image/jpeg',.7);$('#phv').innerHTML=`<img class="ph" src="${mealPhoto}">`};im.src=r.result};r.readAsDataURL(f)}
 async function aiPhoto(){const st=$('#ais');if(!D.ai.key){st.textContent='Falta a chave: vá em Perfil > IA da foto.';return}
