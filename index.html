@@ -267,6 +267,8 @@ function calc(){const p=P();if(!p.w||!p.h||!p.a)return null;
 const mb=(n,v,goal,lim)=>{const pc=Math.min(100,v/goal*100),over=lim&&v>goal;return`<div class="mut" style="margin-top:10px">${n} · ${v} / ${goal} g${lim?' (máx.)':''}</div><div class="bar"><i style="width:${pc}%;${over?'background:linear-gradient(90deg,#ff8a3d,#ff3b4e)':''}"></i></div>`};
 function macHtml(t,c){const fg=Math.max(20,Math.round((c.kcal-4*c.prot-4*c.carb)/9)),fi=Math.round(c.kcal/1000*14);return mb('Proteína',t.p,c.prot,false)+mb('Gordura',t.f,fg,true)+mb('Fibras',t.b,fi,false)}
 function tot(d){let k=0,c=0,p=0,f=0,b=0;D.meals.filter(m=>day(m.t)===d).forEach(m=>{k+=m.kcal;c+=m.carb;p+=m.prot||0;f+=m.fat||0;b+=m.fib||0});return{k:Math.round(k),c:Math.round(c),p:Math.round(p),f:Math.round(f),b:Math.round(b)}}
+const addMin=(t,m)=>{const d=new Date(+t.slice(0,4),+t.slice(5,7)-1,+t.slice(8,10),+t.slice(11,13),+t.slice(14,16)+Math.round(m));return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+function glAll(){const L=[...D.gl];if(D.p.nd)return L;D.ex.forEach(e=>{const du=+e.dur||0;[['gb','ib',0],['gd','id',.5],['ga','ia',1]].forEach(([gk,ik,f])=>{const v=+e[gk]||0,u=+e[ik]||0;if(v||u)L.push({id:'ex'+e.id0+gk,t:addMin(e.t,du*f),v:v||'',u:u||'',ty:'',n:'(do exercício)'})})});return L}
 function tlHtml(d){
  const ev=[...(D.p.nd?[]:D.gl).filter(g=>day(g.t)===d).map(g=>({k:'gl',i:g.id,t:g.t,x:`🩸 ${g.v?'<b>'+g.v+'</b> mg/dL':'insulina'} ${g.u?'· 💉 '+g.u+'U '+(g.ty||''):''} ${g.n||''}`})),
   ...D.meals.filter(m=>day(m.t)===d).map(m=>({k:'meals',i:m.id,t:m.t,x:`🍽 <b>${m.type}</b> · ${Math.round(m.kcal)} kcal · ${Math.round(m.carb)}g carb${m.prot?' · '+Math.round(m.prot)+'g prot':''}<br><span class="mut">${m.items.map(i=>(i.q===1?'':i.q+'x ')+i.m+' de '+i.f).join(', ')}</span>`})),
@@ -284,9 +286,9 @@ function chart(list){if(!list.length)return'<div class="mut">Sem registros hoje.
  return s+`<text x="0" y="${H+12}" font-size="10" fill="#888">0h</text><text x="${W-18}" y="${H+12}" font-size="10" fill="#888">24h</text><text x="${W/2-60}" y="${H+12}" font-size="9" fill="#888">○ insulina só · ◉ com glicemia</text></svg>`}
 const views={
 hoje(){const d=day(nowL()),c=calc(),t=tot(d);
- const gl=D.gl.filter(g=>day(g.t)===d).sort((a,b)=>a.t<b.t?-1:1);
+ const gl=glAll().filter(g=>day(g.t)===d).sort((a,b)=>a.t<b.t?-1:1);
  const ins=gl.reduce((a,g)=>a+(+g.u||0),0);
- const lastG=[...D.gl].filter(g=>g.v).sort((a,b)=>a.t<b.t?1:-1)[0];
+ const lastG=glAll().filter(g=>g.v).sort((a,b)=>a.t<b.t?1:-1)[0];
  let h=`<div class="card"><div class="mut">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</div>`;
  if(c){const ex=exToday(),lim=c.kcal+ex,pk=Math.min(1,t.k/lim),pc=Math.min(100,t.c/c.carb*100),over=t.k>lim,R=52,CI=2*Math.PI*R;
   h+=`<div class="row" style="align-items:center;margin-top:8px"><svg width="124" height="124" viewBox="0 0 124 124" style="flex:0 0 124px"><circle cx="62" cy="62" r="52" fill="none" stroke="var(--bar)" stroke-width="12"/><circle cx="62" cy="62" r="52" fill="none" stroke="hsl(${applyTheme()},100%,58%)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(CI*pk).toFixed(1)} ${CI.toFixed(1)}" transform="rotate(-90 62 62)" style="filter:drop-shadow(0 0 6px var(--gs))"/><text x="62" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="#eafff3">${t.k}</text><text x="62" y="80" text-anchor="middle" font-size="10" fill="#8aa395">de ${lim} kcal</text></svg>
@@ -342,7 +344,7 @@ esp(){const L=[...D.ex].sort((a,b)=>a.t<b.t?1:-1).slice(0,8);
  <button onclick="addE()">Salvar atividade</button></div>
  <div class="card"><h2>Histórico</h2>${L.map(e=>`<div class="it"><span><b>${e.type}</b> ${e.dur||'?'}min<br><span class="mut">${e.burn?'~'+e.burn+' kcal · ':''}${D.p.nd?'':`glic: ${e.gb||'-'} → ${e.gd||'-'} → ${e.ga||'-'} · insulina ${e.ib||0}/${e.id||0}/${e.ia||0}U ${e.drop!=='não'?'· ⚠️ '+e.drop:''}`}</span></span><span class="mut">${fmtD(e.t)} <a href="#" onclick="del('ex','${e.id0}');return false">✕</a></span></div>`).join('')||'<div class="mut">Vazio.</div>'}</div>`},
 dias(){updSum();save();
- if(D.vd){const k=D.vd,gl=D.gl.filter(g=>day(g.t)===k).sort((a,b)=>a.t<b.t?-1:1),sm=D.sum[k];
+ if(D.vd){const k=D.vd,gl=glAll().filter(g=>day(g.t)===k).sort((a,b)=>a.t<b.t?-1:1),sm=D.sum[k];
   return`<div class="card"><button class="s" style="margin:0 0 10px" onclick="D.vd=null;render();scrollTo(0,0)">← Voltar aos dias</button><h2>📅 ${k.slice(8)}/${k.slice(5,7)}/${k.slice(0,4)}</h2><div class="mut">Dia completo (das 6h às 5h59)${sm?' · ingerido '+sm.k+' kcal · '+sm.c+' g carb':''}</div></div>
   ${D.p.nd?'':`<div class="card"><h2>Glicemia</h2>${chart(gl.map(g=>({t:g.t,v:+g.v||0,u:+g.u||0})))}</div>`}
   <div class="card"><h2>Linha do tempo</h2>${tlHtml(k)}</div>`}
@@ -377,7 +379,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  ${hallHtml()}
  <div class="card"><h2>👩 Modo sem diabetes</h2><div class="mut">Esconde glicemia e insulina e desliga os avisos. Para quem só quer contar calorias.</div>
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 20. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 21. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
