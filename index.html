@@ -47,7 +47,7 @@ let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
 D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,list:[]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.rem=D.rem||{on:false};if(!D.rem.list||!D.rem.list.length)D.rem.list=(D.rem.h||[8,12,15,19]).map(h=>({h:pad(h)+':00',t:h<11?'Bom dia! Meça a glicemia e registre o café 🥗':'Hora de registrar sua comida e glicemia 🩸'}));D.use=D.use||{};D.wt=D.wt||[];D.fd=D.fd||{};D.queue=D.queue||[];if(D.p&&D.p.h>0&&D.p.h<3)D.p.h=Math.round(D.p.h*100);D.ai=D.ai||{key:'',model:'gemini-flash-latest'};D.custom=D.custom||{};
 const iso=ms=>{const d=new Date(Date.now()-ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 function simH(p,w0,pal,eiK,days,goal){const kj=4.184,H=p.h/100,lnb=Math.log(w0/H/H);
- const F0=w0/100*(0.14*p.a+(p.s==='f'?39.96*lnb-102.01:37.31*lnb-103.94));
+ const F0=p.bf>3&&p.bf<60?w0*p.bf/100:w0/100*(0.14*p.a+(p.s==='f'?39.96*lnb-102.01:37.31*lnb-103.94));
  const Fc=Math.min(w0*0.6,Math.max(w0*0.05,F0));let F=Fc,L=w0-Fc;const tmb=10*w0+6.25*p.h-5*p.a+(p.s==='f'?-161:5),rmr=tmb*kj,EI0=rmr*pal,EI=eiK*kj;
  const gF=13,gL=92,eF=750,eL=960,rF=39500,rL=7600,bT=0.1,bA=0.14,tA=14,C=10.4*rL/rF;
  const dl=((1-bT)*pal-1)*rmr/w0,K=rmr-gF*F-gL*L,dEI=EI-EI0;let AT=0,reach=null;const pts=[w0];
@@ -374,6 +374,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="row"><div><label>Peso meta (kg)</label><input id="pm" type="number" step="0.1" value="${p.m||''}"></div><div><label>Déficit (kcal/dia)</label><input id="pd" type="number" value="${p.def||500}"></div></div>
  <label>Atividade</label><select id="pact">${[[1.55,'Sedentário: sem exercício regular (PAL 1,55)'],[1.65,'Leve: exercício 3-4x/semana (PAL 1,65)'],[1.75,'Ativo: ~1h/dia de exercício moderado/intenso (PAL 1,75)'],[2.0,'Muito ativo: trabalho/esporte pesado, várias horas (PAL 2,00)']].map(a=>`<option value="${a[0]}" ${(p.act||1.55)==a[0]?'selected':''}>${a[1]}</option>`).join('')}</select>
  <label>% das calorias em carboidrato (ajustável; só para a meta de carbo)</label><input id="pcp" type="number" value="${p.cp||40}">
+ <label>% de gordura corporal medida (InBody/bioimpedância, opcional)</label><input id="pbf" type="number" step="0.1" inputmode="decimal" value="${p.bf||''}"><div class="mut">Usado só na projeção de peso (modelo de Hall). Deixe vazio para estimar pela fórmula.</div>
  <label style="display:flex;gap:8px;align-items:center;color:var(--t)"><input type="checkbox" id="pauto" ${p.auto!==false?'checked':''} style="width:auto"> Ajuste automático do gasto pelo peso real</label>
  <label style="display:flex;gap:8px;align-items:center;color:var(--t)"><input type="checkbox" id="paddex" ${p.addEx!==false?'checked':''} style="width:auto"> Somar o gasto dos treinos registrados ao limite do dia <span class="mut">(use PAL sedentário se treinar; desligue se o PAL já inclui o treino)</span></label>
  <button onclick="saveP()">Salvar e calcular metas</button></div>
@@ -387,7 +388,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 31. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 32. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
@@ -491,7 +492,7 @@ function addE(){const g=i=>$('#'+i).value;
 function saveP(){const g=i=>$('#'+i).value;let hh=+g('ph2');if(hh>0&&hh<3)hh=Math.round(hh*100);
  if(!(hh>=100&&hh<=250))return alert2('Altura inválida. Digite em <b>centímetros</b> (ex: 175).');
  if(!(+g('pw')>=30&&+g('pw')<=400))return alert2('Peso inválido (kg).');if(!(+g('pa')>=10&&+g('pa')<=100))return alert2('Idade inválida.');
- $('#ph2').value=hh;D.p={nd:D.p.nd,rs:D.p.rs,palAdj:D.p.palAdj,auto:$('#pauto').checked,addEx:$('#paddex').checked,s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp')};save();render()}
+ $('#ph2').value=hh;D.p={nd:D.p.nd,rs:D.p.rs,bf:+(document.getElementById('pbf')||{}).value||undefined,palAdj:D.p.palAdj,auto:$('#pauto').checked,addEx:$('#paddex').checked,s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp')};save();render()}
 async function forceUpdate(){try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.href=location.pathname+'?u='+Date.now()}
 let timers=[];
 async function saveR(){D.rem.on=true;save();let m='Salvo.';try{if('Notification' in window){const r=await Notification.requestPermission();m+=r==='granted'?' Avisos permitidos ✓':' Avisos bloqueados (ative em Ajustes > Notificações).'}else m+=' Instale na Tela de Início para permitir avisos.'}catch(e){m+=' Avisos indisponíveis aqui.'}
