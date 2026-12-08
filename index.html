@@ -140,9 +140,15 @@ function tacoFind(q){const IG=['de','da','do','com','sem','e','branco','branca',
   return (raw?(/\bcru/.test(r.t)?-5:0):(COOK.test(r.t)?-5:/\bcru/.test(r.t)?2:0))+w.length+(BAD.test(r.t)&&!qt.some(y=>BAD.test(y))?4:0)-(GOOD.test(r.t)?1.5:0)};
  m.sort((a,b)=>sc(a)-sc(b));if(!raw&&/\bcru/.test(m[0].t)&&/macarrao|arroz|feijao|lentilha|ervilha|mandioca|batata|inhame|milho|carne|frango|peixe|ovo/.test(qt[0]))return null;return{k:m[0].k,c:m[0].c,p:m[0].p,f:m[0].f,fb:m[0].fb,src:'TACO: '+m[0].n}}
 async function usdaFind(q){const key=((D.ai.x||{}).usda)||'DEMO_KEY';const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
- try{const r=await fetch('https://api.nal.usda.gov/fdc/v1/foods/search?api_key='+encodeURIComponent(key)+'&pageSize=5&dataType=Foundation,SR%20Legacy&query='+encodeURIComponent(q),{signal:ac.signal});if(!r.ok)return null;
-  const j=await r.json(),f=(j.foods||[])[0];if(!f)return null;const g=n=>{const x=(f.foodNutrients||[]).find(o=>String(o.nutrientNumber)===n);return x?+x.value:null};
-  const k=g('208')??g('957')??g('958'),c=g('205');if(k==null||c==null)return null;const dw=norm(f.description).split(' '),qw=norm(q).split(' ').filter(w=>w.length>2);if(!qw.some(w=>dw.some(x=>x.startsWith(w.slice(0,5)))))return null;return{k:Math.round(k*10)/10,c:Math.round(c*10)/10,p:g('203')||0,f:g('204')||0,fb:g('291')||0,src:'USDA: '+f.description}}
+ const STOP=['de','da','do','com','sem','the','and','with','e','em'];const qw=norm(q).split(' ').filter(w=>w.length>1&&!STOP.includes(w));if(!qw.length)return null;
+ try{const r=await fetch('https://api.nal.usda.gov/fdc/v1/foods/search?api_key='+encodeURIComponent(key)+'&pageSize=10&dataType=Foundation,SR%20Legacy&query='+encodeURIComponent(q),{signal:ac.signal});if(!r.ok)return null;
+  const j=await r.json();
+  for(const f of (j.foods||[])){const dw=norm(f.description).split(' ');
+   if(!qw.every(w=>dw.some(x=>x===w||x===w+'s'||x+'s'===w||(w.length>4&&x.startsWith(w)))))continue;
+   const g=n=>{const x=(f.foodNutrients||[]).find(o=>String(o.nutrientNumber)===n);return x?+x.value:null};
+   const k=g('208')??g('957')??g('958'),c=g('205');if(k==null||c==null)continue;
+   return{k:Math.round(k*10)/10,c:Math.round(c*10)/10,p:g('203')||0,f:g('204')||0,fb:g('291')||0,src:'USDA: '+f.description}}
+  return null}
  catch(e){return null}finally{clearTimeout(to)}}
 const OAI=[['groq','https://api.groq.com/openai/v1/chat/completions','llama-3.3-70b-versatile'],['cer','https://api.cerebras.ai/v1/chat/completions','llama-3.3-70b'],['or','https://openrouter.ai/api/v1/chat/completions','meta-llama/llama-3.3-70b-instruct:free'],['mis','https://api.mistral.ai/v1/chat/completions','mistral-small-latest']];
 async function ask(text){let last=null;
@@ -381,7 +387,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 27. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 28. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
