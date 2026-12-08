@@ -509,10 +509,5 @@ async function shareIcs(){const st=$('#shs');st.textContent='Preparando…';cons
  const k=nk('torta de bolacha');D.fd[k]=Object.assign(D.fd[k]||{n:'Torta de bolacha',c:51,m:{}},{k:291,s:'ajuste manual: 3 pedaços (340 g) ≈ 990 kcal'});D.fd[k].m=Object.assign(D.fd[k].m||{},{'pedaço':113,'fatia':113});
  D.meals.forEach(m=>{let ch=false;m.items.forEach(it=>{const g=/torta de bolacha/i.test(it.f)&&String(it.m).match(/^(\d+(?:[.,]\d+)?) g/);if(g){it.kcal=parseFloat(g[1].replace(',','.'))*2.91;ch=true}});
   if(ch)m.kcal=m.items.reduce((a,i)=>a+i.kcal,0)});save()})();
-/* ajuste unico: torta de bolacha (3 pedacos ~ 990 kcal => ~550 kcal/100 g) */
-(function(){D.fix=D.fix||[];if(D.fix.includes('torta1'))return;D.fix.push('torta1');
- const k=nk('torta de bolacha');if(D.fd[k]){D.fd[k].k=550;D.fd[k].s='ajuste manual: 3 pedaços ≈ 990 kcal'}
- D.meals.forEach(m=>{let ch=false;m.items.forEach(it=>{const g=/torta de bolacha/i.test(it.f)&&String(it.m).match(/^(\d+(?:[.,]\d+)?) g/);if(g){it.kcal=parseFloat(g[1].replace(',','.'))*5.5;ch=true}});
-  if(ch)m.kcal=m.items.reduce((a,i)=>a+i.kcal,0)});save()})();
 purge();save();render();sched();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
