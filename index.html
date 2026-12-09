@@ -338,21 +338,19 @@ ref(){return`<div class="card"><h2>🍽 Adicionar alimento</h2>
  <details style="margin-top:12px"><summary class="mut">📷 Foto do prato inteiro (opcional, IA estima os itens)</summary><input type="file" accept="image/*" id="ph" onchange="pickPh(this)"><div id="phv"></div><button class="s" onclick="aiPhoto()">🤖 Analisar prato com IA</button><div class="mut" id="ais"></div></details></div>`},
 esp(){const L=[...D.ex].sort((a,b)=>a.t<b.t?1:-1).slice(0,8);
  return`<div class="card"><h2>🏃 Atividade física</h2>
- <label>Tipo (calcula o gasto de calorias)</label><select id="etp">${ACT.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('')}<option value="-1">Outro (sem cálculo)</option></select>
- <label>Nome (opcional)</label><input id="et" placeholder="ex: treino de quadra">
- <div class="row"><div><label>Início <span style="color:var(--g)">(auto)</span></label><input type="datetime-local" id="etm"></div><div><label>Duração (min)</label><input id="ed" type="number"></div></div>
- <h2 style="margin-top:14px">Antes</h2>
- <div class="row dm"><div><label>Glicemia antes</label><input id="egb" type="number"></div><div><label>Insulina antes (U)</label><input id="eib" type="number" step="0.5"></div></div>
- <div class="row"><div style="flex:2"><label>O que comi antes</label><input id="efb"></div><div><label>Carb (g)</label><input id="ecb" type="number"></div></div>
- <h2 style="margin-top:14px">Durante</h2>
- <div class="row dm"><div><label>Glicemia durante</label><input id="egd" type="number"></div><div><label>Insulina durante (U)</label><input id="eid" type="number" step="0.5"></div></div>
- <div class="row"><div style="flex:2"><label>O que comi durante</label><input id="efd" placeholder="gel, suco, bala…"></div><div><label>Carb (g)</label><input id="ecd" type="number"></div></div>
- <label class="dm">A glicemia abaixou?</label><select id="edr" class="dm"><option value="não">Não</option><option value="sim">Sim, abaixou</option><option value="hipo">Hipoglicemia (&lt;70)</option></select>
- <h2 style="margin-top:14px">Depois</h2>
- <div class="row dm"><div><label>Glicemia depois</label><input id="ega" type="number"></div><div><label>Insulina depois (U)</label><input id="eia" type="number" step="0.5"></div></div>
- <div class="row"><div style="flex:2"><label>O que comi depois</label><input id="efa"></div><div><label>Carb (g)</label><input id="eca" type="number"></div></div>
- <label>Observações</label><textarea id="en" rows="2"></textarea>
- <button onclick="addE()">Salvar atividade</button></div>
+ <label>Atividade (escolha da lista)</label><select id="etp">${ACT.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('')}<option value="-1">Outro (sem cálculo)</option></select>
+ <label>Nome (escreva ou toque em um já usado)</label><input id="et" placeholder="ex: treino de quadra" autocomplete="off">
+ <div>${[...new Set(D.ex.map(e=>e.type).filter(Boolean))].slice(-6).reverse().map(n=>`<span class="chip" style="background:var(--c2);color:var(--t);border:1px solid var(--bd);cursor:pointer;margin:4px 4px 0 0" onclick="$('#et').value=this.textContent">${String(n).replace(/</g,'&lt;')}</span>`).join('')}</div>
+ <div class="row" style="align-items:center;margin-top:12px"><b>Duração</b><div style="flex:1"></div><button class="sm" style="flex:0 0 46px;font-size:20px" onclick="exDur(-15)">−</button><input id="ed" type="number" inputmode="numeric" value="60" style="flex:0 0 76px;text-align:center;font-weight:800"><span class="mut" style="flex:0 0 auto">min</span><button class="sm" style="flex:0 0 46px;font-size:20px" onclick="exDur(15)">+</button></div>
+ <div class="row" style="align-items:center;margin-top:8px"><span class="mut">🕒 Início: <span id="etl">agora</span></span><div style="flex:1"></div><a href="#" onclick="$('#etm').classList.toggle('hide');return false" class="mut">mudar ›</a></div><input type="datetime-local" id="etm" class="hide" onchange="$('#etl').textContent=this.value.replace('T',' ')"></div>
+ ${D.p.nd?'':['b|Antes','d|Durante','a|Depois'].map(x=>{const [k,l]=x.split('|');return`<div class="card" style="padding:12px"><div class="row" style="align-items:center;cursor:pointer" onclick="exTog('${k}')"><span id="exd_${k}" style="width:12px;height:12px;border-radius:50%;border:2px solid var(--m);flex:0 0 12px"></span><b>${l}</b><div style="flex:1"></div><span class="mut" id="exs_${k}">toque para adicionar</span><b style="color:var(--g);flex:0 0 auto">✎</b></div>
+  <div id="exp_${k}" class="hide"><div class="row"><div><label>Glicemia (mg/dL)</label><input id="eg${k}" type="number" inputmode="numeric" oninput="exSum()"></div><div><label>Insulina (U)</label><input id="ei${k}" type="number" step="0.5" inputmode="decimal" oninput="exSum()"></div></div>
+  ${k==='d'?'<label>A glicemia abaixou?</label><select id="edr"><option value="não">Não</option><option value="sim">Sim, abaixou</option><option value="hipo">Hipoglicemia (&lt;70)</option></select>':''}
+  <label>O que comi</label><div class="row"><input id="ef${k}" placeholder="ex: banana" oninput="exSum()" style="flex:2"><input id="ec${k}" type="number" inputmode="decimal" placeholder="carb (g)" oninput="exSum()"></div>
+  <div>${[['🍌 banana',22],['🧃 suco',25],['🍬 gel',25],['🍞 pão',25]].map(c=>`<span class="chip" style="background:var(--c2);color:var(--t);border:1px solid var(--bd);cursor:pointer;margin:6px 4px 0 0" onclick="exFood('${k}','${c[0].slice(3)}',${c[1]})">${c[0]}</span>`).join('')}</div></div></div>`}).join('')}
+ ${D.p.nd?`<div class="card" style="padding:12px"><label style="margin-top:0">Comi durante (opcional)</label><div class="row"><input id="efd" placeholder="ex: banana" style="flex:2"><input id="ecd" type="number" inputmode="decimal" placeholder="carb (g)"></div></div>`:''}
+ <div class="card" style="padding:12px"><a href="#" onclick="$('#enw').classList.toggle('hide');return false" style="text-decoration:none">📝 Observações ›</a><div id="enw" class="hide"><textarea id="en" rows="2"></textarea></div></div>
+ <button onclick="addE()">Salvar atividade</button>
  <div class="card"><h2>Histórico</h2>${L.map(e=>`<div class="it"><span><b>${e.type}</b> ${e.dur||'?'}min<br><span class="mut">${e.burn?'~'+e.burn+' kcal · ':''}${D.p.nd?'':`glic: ${e.gb||'-'} → ${e.gd||'-'} → ${e.ga||'-'} · insulina ${e.ib||0}/${e.id||0}/${e.ia||0}U ${e.drop!=='não'?'· ⚠️ '+e.drop:''}`}</span></span><span class="mut">${fmtD(e.t)} <a href="#" onclick="del('ex','${e.id0}');return false">✕</a></span></div>`).join('')||'<div class="mut">Vazio.</div>'}</div>`},
 dias(){updSum();save();
  if(D.vd){const k=D.vd,gl=glAll().filter(g=>day(g.t)===k).sort((a,b)=>a.t<b.t?-1:1),sm=D.sum[k];
@@ -393,7 +391,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 39. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 40. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
@@ -502,7 +500,11 @@ async function saveMeal(){if(saving)return;if(!mealItems.length)return alert2('A
  const t=$('#mtm').value||nowL();
  D.meals.push({id:id(),t,type:mealName(t.slice(11,13)),items:mealItems,kcal:mealItems.reduce((a,i)=>a+i.kcal,0),carb:mealItems.reduce((a,i)=>a+i.carb,0),prot:mealItems.reduce((a,i)=>a+(i.prot||0),0),fat:mealItems.reduce((a,i)=>a+(i.fat||0),0),fib:mealItems.reduce((a,i)=>a+(i.fib||0),0),photo:mealPhoto});
  mealItems=[];D.queue=mealItems;mealPhoto='';updSum();save();go('hoje');overCheck()}
-function addE(){const g=i=>$('#'+i).value;
+function exDur(d){const e=$('#ed');e.value=Math.max(5,(+e.value||0)+d)}
+function exTog(k){$('#exp_'+k).classList.toggle('hide')}
+function exFood(k,n,c){const f=$('#ef'+k),cc=$('#ec'+k);f.value=f.value?f.value+', '+n:n;cc.value=(+cc.value||0)+c;exSum()}
+function exSum(){['b','d','a'].forEach(k=>{const v=$('#eg'+k).value,u=$('#ei'+k).value,f=$('#ef'+k).value,c=$('#ec'+k).value,p=[];if(v)p.push('🩸 '+v);if(u)p.push('💉 '+u+'U');if(f||c)p.push('🍽 '+(f||'')+(c?' '+c+'g':''));$('#exs_'+k).textContent=p.join(' · ')||'toque para adicionar';$('#exd_'+k).style.background=p.length?'var(--g)':'none';$('#exd_'+k).style.borderColor=p.length?'var(--g)':'var(--m)'})}
+function addE(){const g=i=>{const e=$('#'+i);return e?e.value:''};
  const ai=+g('etp'),met=ai>=0?ACT[ai][1]:0,dur=+g('ed')||0,burn=Math.round(burnOf(met,P().w||70,dur));
  D.ex.push({id0:id(),burn,t:g('etm')||nowL(),type:g('et')||(ai>=0?ACT[ai][0]:'Atividade'),dur:g('ed'),gb:g('egb'),ib:g('eib'),fb:g('efb'),cb:g('ecb'),gd:g('egd'),id:g('eid'),fd:g('efd'),cd:g('ecd'),drop:g('edr'),ga:g('ega'),ia:g('eia'),fa:g('efa'),ca:g('eca'),n:g('en')});
  save();let m='';if(g('edr')==='hipo'||+g('ega')&&+g('ega')<70)m='Houve baixa: da próxima vez considere comer carboidrato antes ou reduzir a insulina (converse com seu médico).';
