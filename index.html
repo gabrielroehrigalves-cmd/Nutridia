@@ -15,6 +15,10 @@ label{display:block;font-size:12px;color:var(--m);margin:10px 0 4px}
 input,select,textarea{width:100%;padding:12px;border:1px solid var(--bd);border-radius:12px;font:inherit;background:var(--in);color:var(--t);color-scheme:dark}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gs2)}
 #sg{display:flex;flex-direction:column;margin-top:4px}#sg button{text-align:left;background:var(--sb);color:var(--t);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-top:3px;font:inherit;width:100%}
+.wheel{position:relative;display:flex;justify-content:center;height:180px;background:var(--c2);border-radius:14px;overflow:hidden;border:1px solid var(--bd)}
+.wc{width:110px;height:180px;overflow-y:scroll;scroll-snap-type:y mandatory;padding:72px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none;text-align:center;overscroll-behavior:contain}
+.wc::-webkit-scrollbar{display:none}.wc div{height:36px;line-height:36px;scroll-snap-align:center;font-size:20px;color:var(--m);white-space:nowrap}.wc div.sel{color:var(--t);font-weight:800;font-size:22px}
+.wband{position:absolute;left:8px;right:8px;top:71px;height:38px;background:#ffffff14;border-radius:10px;pointer-events:none}
 body.nd .dm{display:none!important}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--g)}
 a{color:var(--g)}
@@ -341,7 +345,7 @@ esp(){const L=[...D.ex].sort((a,b)=>a.t<b.t?1:-1).slice(0,8);
  <label>Atividade (escolha da lista)</label><select id="etp">${ACT.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('')}<option value="-1">Outro (sem cálculo)</option></select>
  <label>Nome (escreva ou toque em um já usado)</label><input id="et" placeholder="ex: treino de quadra" autocomplete="off">
  <div>${[...new Set(D.ex.map(e=>e.type).filter(Boolean))].slice(-6).reverse().map(n=>`<span class="chip" style="background:var(--c2);color:var(--t);border:1px solid var(--bd);cursor:pointer;margin:4px 4px 0 0" onclick="$('#et').value=this.textContent">${String(n).replace(/</g,'&lt;')}</span>`).join('')}</div>
- <div class="row" style="align-items:center;margin-top:12px"><b>Duração</b><div style="flex:1"></div><button class="sm" style="flex:0 0 46px;font-size:20px" onclick="exDur(-15)">−</button><input id="ed" type="number" inputmode="numeric" value="60" style="flex:0 0 76px;text-align:center;font-weight:800"><span class="mut" style="flex:0 0 auto">min</span><button class="sm" style="flex:0 0 46px;font-size:20px" onclick="exDur(15)">+</button></div>
+ <label style="margin-top:12px">Duração (máx. 200 min)</label><div class="wheel"><div class="wc" id="whH"></div><div class="wc" id="whM"></div><div class="wband"></div></div><input type="hidden" id="ed" value="60">
  <div class="row" style="align-items:center;margin-top:8px"><span class="mut">🕒 Início: <span id="etl">agora</span></span><div style="flex:1"></div><a href="#" onclick="$('#etm').classList.toggle('hide');return false" class="mut">mudar ›</a></div><input type="datetime-local" id="etm" class="hide" onchange="$('#etl').textContent=this.value.replace('T',' ')"></div>
  ${D.p.nd?'':['b|Antes','d|Durante','a|Depois'].map(x=>{const [k,l]=x.split('|');return`<div class="card" style="padding:12px"><div class="row" style="align-items:center;cursor:pointer" onclick="exTog('${k}')"><span id="exd_${k}" style="width:12px;height:12px;border-radius:50%;border:2px solid var(--m);flex:0 0 12px"></span><b>${l}</b><div style="flex:1"></div><span class="mut" id="exs_${k}">toque para adicionar</span><b style="color:var(--g);flex:0 0 auto">✎</b></div>
   <div id="exp_${k}" class="hide"><div class="row"><div><label>Glicemia (mg/dL)</label><input id="eg${k}" type="number" inputmode="numeric" oninput="exSum()"></div><div><label>Insulina (U)</label><input id="ei${k}" type="number" step="0.5" inputmode="decimal" oninput="exSum()"></div></div>
@@ -391,7 +395,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 40. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 41. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
@@ -418,7 +422,7 @@ function applyTheme(){let r=0;try{const c=calc();if(c){const t=tot(day(nowL())).
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content='#05080a';return h}
 function render(){if(D.p.nd&&tab==='gli')tab='hoje';document.body.classList.toggle('nd',!!D.p.nd);applyTheme();$('#v').innerHTML=views[tab]();
  $('#nav').innerHTML=[['hoje','Hoje'],['gli','Glicemia'],['ref','Comida'],['esp','Esporte'],['dias','Dias'],['per','Perfil']].filter(t=>!(D.p.nd&&t[0]==='gli')).map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${ico(t[0])}${t[1]}</button>`).join('');
- if(tab==='ref'){showIts()}}
+ if(tab==='ref'){showIts()}if(tab==='esp')initWheel()}
 function go(t){if(t!=='dias')D.vd=null;tab=t;render();scrollTo(0,0)}
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function addG(){const v=+$('#gv').value,u=+$('#gu').value;if(!v&&!u)return alert2('Informe glicemia ou insulina');
@@ -500,7 +504,12 @@ async function saveMeal(){if(saving)return;if(!mealItems.length)return alert2('A
  const t=$('#mtm').value||nowL();
  D.meals.push({id:id(),t,type:mealName(t.slice(11,13)),items:mealItems,kcal:mealItems.reduce((a,i)=>a+i.kcal,0),carb:mealItems.reduce((a,i)=>a+i.carb,0),prot:mealItems.reduce((a,i)=>a+(i.prot||0),0),fat:mealItems.reduce((a,i)=>a+(i.fat||0),0),fib:mealItems.reduce((a,i)=>a+(i.fib||0),0),photo:mealPhoto});
  mealItems=[];D.queue=mealItems;mealPhoto='';updSum();save();go('hoje');overCheck()}
-function exDur(d){const e=$('#ed');e.value=Math.max(5,(+e.value||0)+d)}
+function initWheel(){const H=$('#whH'),M=$('#whM');if(!H||!M)return;
+ H.innerHTML=[0,1,2,3].map(i=>`<div>${i} h</div>`).join('');M.innerHTML=Array.from({length:60},(_,i)=>`<div>${i} min</div>`).join('');
+ const cur=c=>Math.round(c.scrollTop/36),mark=c=>{const k=cur(c);[...c.children].forEach((d,i)=>d.classList.toggle('sel',i===k))};
+ const upd=()=>{let h=cur(H),m=cur(M);if(h*60+m>200){m=200-h*60;M.scrollTo({top:m*36,behavior:'smooth'})}if(h*60+m<5){m=5;M.scrollTo({top:m*36,behavior:'smooth'})}$('#ed').value=h*60+m;mark(H);mark(M)};
+ let t;[H,M].forEach(c=>c.addEventListener('scroll',()=>{mark(c);clearTimeout(t);t=setTimeout(upd,120)}));
+ const v=+$('#ed').value||60;H.scrollTop=Math.floor(v/60)*36;M.scrollTop=(v%60)*36;mark(H);mark(M)}
 function exTog(k){$('#exp_'+k).classList.toggle('hide')}
 function exFood(k,n,c){const f=$('#ef'+k),cc=$('#ec'+k);f.value=f.value?f.value+', '+n:n;cc.value=(+cc.value||0)+c;exSum()}
 function exSum(){['b','d','a'].forEach(k=>{const v=$('#eg'+k).value,u=$('#ei'+k).value,f=$('#ef'+k).value,c=$('#ec'+k).value,p=[];if(v)p.push('🩸 '+v);if(u)p.push('💉 '+u+'U');if(f||c)p.push('🍽 '+(f||'')+(c?' '+c+'g':''));$('#exs_'+k).textContent=p.join(' · ')||'toque para adicionar';$('#exd_'+k).style.background=p.length?'var(--g)':'none';$('#exd_'+k).style.borderColor=p.length?'var(--g)':'var(--m)'})}
