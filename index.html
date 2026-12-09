@@ -238,6 +238,7 @@ const fmtD=s=>s.slice(8,10)+'/'+s.slice(5,7)+' '+tm(s);
 const F={
 'Arroz branco':[['colher de chá',7,1.5],['colher de sopa',33,7],['colher grande (servir)',65,14],['escumadeira',156,34]],
 'Feijão':[['colher de sopa',15,3],['concha',77,14]],
+'Vina (salsicha de cachorro-quente)':[['unidade',104,2.8],['concha',166,4.5],['colher de sopa',52,1.4],['fatia',10,0.3]],
 'Bombom Charge (caixa Nestlé)':[['unidade',90,12]],
 'Bombom Smash (caixa Nestlé)':[['unidade',87,14]],
 'Bombom Chokito (caixa Nestlé)':[['unidade',84,14]],
@@ -392,7 +393,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 35. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 36. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
