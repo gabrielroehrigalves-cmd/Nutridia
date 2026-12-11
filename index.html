@@ -205,7 +205,16 @@ async function lookup(name,meas){let base=tacoFind(name)||await usdaFind(name),g
  return{k:base.k,c:base.c,p:base.p||0,f:base.f||0,fb:base.fb||0,g,src:base.src}}
 function pdesc(p){return p.mode==='g'?Math.round(p.g)+' g de '+p.name:p.mode==='m'?p.mq+' '+p.mu+' de '+p.name:(p.tu==='x'?p.tq+' '+p.tn:p.tu==='u'?p.tq+' unid.':p.tu==='g'?Math.round(p.tq)+' g':p.tq+' '+p.tu)+' de '+(p.name||'produto da tabela')}
 const mac=(f,g)=>({prot:(f.p||0)*g/100,fat:(f.f||0)*g/100,fib:(f.fb||0)*g/100});
-const macR=(n,kcal)=>{const t=tacoFind(n);return t&&t.k?{prot:t.p/t.k*kcal,fat:t.f/t.k*kcal,fib:t.fb/t.k*kcal}:{prot:0,fat:0,fib:0}};
+/* macros por kcal de itens da lista propria (estimativas de rotulo) */
+const MACX={'vina (salsicha de cachorro-quente)':{k:104,p:6,f:8.5,fb:0},'bombom charge (caixa nestlé)':{k:90,p:1.8,f:4.6,fb:0.4},'bombom smash (caixa nestlé)':{k:87,p:1.2,f:4.4,fb:0.3},'bombom chokito (caixa nestlé)':{k:84,p:0.8,f:3.4,fb:0.2},'bombom prestígio (caixa nestlé)':{k:82,p:0.8,f:4.2,fb:0.6}};
+const macSrc=n=>{const x=MACX[nk(n)];if(x)return x;const d=D.fd[nk(n)];if(d&&d.k&&(d.p||d.f))return d;const t=tacoFind(n);return t&&t.k?t:null};
+const macR=(n,kcal)=>{const t=macSrc(n);return t?{prot:(t.p||0)/t.k*kcal,fat:(t.f||0)/t.k*kcal,fib:(t.fb||0)/t.k*kcal}:{prot:0,fat:0,fib:0}};
+async function ensureMac(f,name){if(!f||!f.k||f.mx||f.p!=null&&(f.p||f.f))return;f.mx=1;const r=await lookup(name,null);if(r&&r.k){const s=f.k/r.k;f.p=(r.p||0)*s;f.f=(r.f||0)*s;f.fb=(r.fb||0)*s}}
+async function repairMac(){let ch=false;const need=new Set();D.meals.forEach(m=>m.items.forEach(it=>{if(it.kcal>0&&!(it.prot>0)&&!(it.fat>0)&&!it.mx)need.add(it.f)}));
+ for(const n of need){let src=null;const fd=D.fd[nk(n)];try{if(fd&&fd.k&&!(fd.p||fd.f))await ensureMac(fd,fd.n||n)}catch(e){}
+  src=macSrc(n);if(!src){try{const L=await lookup(n.replace(/\s*\(IA\)$/,''),null);if(L&&L.k)src=L}catch(e){}}
+  D.meals.forEach(m=>m.items.forEach(it=>{if(it.f!==n||it.kcal<=0||it.prot>0||it.fat>0||it.mx)return;if(src){it.prot=(src.p||0)/src.k*it.kcal;it.fat=(src.f||0)/src.k*it.kcal;it.fib=(src.fb||0)/src.k*it.kcal}it.mx=1;ch=true}))}
+ if(ch){D.meals.forEach(m=>{m.prot=m.items.reduce((a,i)=>a+(i.prot||0),0);m.fat=m.items.reduce((a,i)=>a+(i.fat||0),0);m.fib=m.items.reduce((a,i)=>a+(i.fib||0),0)});updSum();save();render()}}
 async function calcItem(p){let name=p.name;
  if(p.mode==='t'){const t=await scanLabel(p.photo);name=name||t.name||'Produto';const key=nk(name);let gr=p.tq,desc;
   if(p.tu==='u'||p.tu==='x'){const un=p.tu==='x'?p.tn:'unid.';if(!t.uw)throw new Error('A tabela não diz quantas '+(p.tu==='x'?p.tn:'unidades')+' tem na porção. Escolha gramas ou uma medida caseira.');gr=p.tq*t.uw;desc=p.tq+' '+un+' (~'+Math.round(gr)+' g)'}
@@ -217,9 +226,10 @@ async function calcItem(p){let name=p.name;
  if(p.mode==='m'){const fk=findF(name),fm=fk&&F[fk].find(m=>m[0]===p.mu);
   if(fm)return{f:fk,m:p.mq+' '+p.mu,q:1,kcal:fm[1]*p.mq,carb:fm[2]*p.mq,...macR(fk,fm[1]*p.mq)};
   let f=D.fd[key];if(!(f&&f.k&&f.m&&f.m[p.mu])){const r=await lookup(name,p.mu);f=D.fd[key]=D.fd[key]||{n:name,m:{}};f.n=f.n||name;f.k=f.k||r.k;f.c=f.c!=null&&f.c!==''?f.c:r.c;if(f.p==null){f.p=r.p;f.f=r.f;f.fb=r.fb}f.m=f.m||{};f.m[p.mu]=r.g||f.m[p.mu]||0}
-  if(!f.m[p.mu])throw new Error('A IA não soube o peso dessa medida. Remova e use gramas.');
+  if(!f.m[p.mu])throw new Error('A IA não soube o peso dessa medida. Remova e use gramas.');try{await ensureMac(f,f.n||name)}catch(e){}
   const gr=p.mq*f.m[p.mu];return{f:f.n||name,m:p.mq+' '+p.mu+' (~'+Math.round(gr)+' g)',q:1,kcal:f.k*gr/100,carb:f.c*gr/100,...mac(f,gr)}}
  let f=D.fd[key];if(!(f&&f.k)){const r=await lookup(name,null);f=D.fd[key]=Object.assign(D.fd[key]||{m:{}},{n:name,k:r.k,c:r.c,p:r.p,f:r.f,fb:r.fb,s:r.src})}
+ try{await ensureMac(f,f.n||name)}catch(e){}
  return{f:f.n||name,m:Math.round(p.g)+' g'+(f.s?' · '+f.s:''),q:1,kcal:f.k*p.g/100,carb:f.c*p.g/100,...mac(f,p.g)}}
 function addFood(){const st=$('#fs');const name=$('#fn').value.trim(),g=+$('#fg').value,mq=+$('#mq').value,mu=$('#mu').value,tq=+$('#tq').value,tu=$('#tu').value,tn=($('#tun')&&$('#tun').value.trim())||'';
  let p=null;
@@ -395,7 +405,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 42. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 43. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
@@ -545,5 +555,5 @@ async function shareIcs(){const st=$('#shs');st.textContent='Preparando…';cons
  const k=nk('torta de bolacha');D.fd[k]=Object.assign(D.fd[k]||{n:'Torta de bolacha',c:51,m:{}},{k:291,s:'ajuste manual: 3 pedaços (340 g) ≈ 990 kcal'});D.fd[k].m=Object.assign(D.fd[k].m||{},{'pedaço':113,'fatia':113});
  D.meals.forEach(m=>{let ch=false;m.items.forEach(it=>{const g=/torta de bolacha/i.test(it.f)&&String(it.m).match(/^(\d+(?:[.,]\d+)?) g/);if(g){it.kcal=parseFloat(g[1].replace(',','.'))*2.91;ch=true}});
   if(ch)m.kcal=m.items.reduce((a,i)=>a+i.kcal,0)});save()})();
-purge();save();render();sched();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+purge();save();render();sched();setTimeout(()=>repairMac().catch(()=>{}),1500);if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
