@@ -206,7 +206,7 @@ async function lookup(name,meas){let base=tacoFind(name)||await usdaFind(name),g
 function pdesc(p){return p.mode==='g'?Math.round(p.g)+' g de '+p.name:p.mode==='m'?p.mq+' '+p.mu+' de '+p.name:(p.tu==='x'?p.tq+' '+p.tn:p.tu==='u'?p.tq+' unid.':p.tu==='g'?Math.round(p.tq)+' g':p.tq+' '+p.tu)+' de '+(p.name||'produto da tabela')}
 const mac=(f,g)=>({prot:(f.p||0)*g/100,fat:(f.f||0)*g/100,fib:(f.fb||0)*g/100});
 /* macros por kcal de itens da lista propria (estimativas de rotulo) */
-const MACX={'vina (salsicha de cachorro-quente)':{k:104,p:6,f:8.5,fb:0},'bombom charge (caixa nestlé)':{k:90,p:1.8,f:4.6,fb:0.4},'bombom smash (caixa nestlé)':{k:87,p:1.2,f:4.4,fb:0.3},'bombom chokito (caixa nestlé)':{k:84,p:0.8,f:3.4,fb:0.2},'bombom prestígio (caixa nestlé)':{k:82,p:0.8,f:4.2,fb:0.6}};
+const MACX={'kentucky salad (kfc)':{k:520,p:27,f:26,fb:3},'crunch coronel (kfc)':{k:230,p:3,f:11,fb:0.5},'vina (salsicha de cachorro-quente)':{k:104,p:6,f:8.5,fb:0},'bombom charge (caixa nestlé)':{k:90,p:1.8,f:4.6,fb:0.4},'bombom smash (caixa nestlé)':{k:87,p:1.2,f:4.4,fb:0.3},'bombom chokito (caixa nestlé)':{k:84,p:0.8,f:3.4,fb:0.2},'bombom prestígio (caixa nestlé)':{k:82,p:0.8,f:4.2,fb:0.6}};
 const KW=[[/peixe.*(empanad|farinha)|empanad.*peixe/,{k:283,p:21.4,f:19.1,fb:0}],[/peixe.*frit|frit.*peixe/,{k:192,p:26.9,f:8.5,fb:0}],[/peixe|tilápia|tilapia|merluza|pescada|salmão|salmao/,{k:122,p:26.6,f:0.9,fb:0}],[/dadinho/,{k:300,p:7,f:14,fb:0.5}],[/camar[aã]o.*(frit|empanad)/,{k:231,p:18.4,f:15.6,fb:0}],[/camar[aã]o/,{k:90,p:19,f:1,fb:0}],[/lula|polvo|marisco|mexilh/,{k:150,p:18,f:6,fb:0}],[/pur[eê]/,{k:100,p:2,f:4,fb:1.5}]];
 const macSrc=n=>{n=String(n).replace(/\s*\(IA\)\s*$/,'');const x=MACX[nk(n)];if(x)return x;const nn=norm(n),kw=KW.find(r=>r[0].test(nn)||r[0].test(n.toLowerCase()));if(x)return x;const d=D.fd[nk(n)];if(d&&d.k&&(d.p||d.f))return d;const t=tacoFind(n);if(t&&t.k)return t;return kw?kw[1]:null};
 const macR=(n,kcal)=>{const t=macSrc(n);return t?{prot:(t.p||0)/t.k*kcal,fat:(t.f||0)/t.k*kcal,fib:(t.fb||0)/t.k*kcal}:{prot:0,fat:0,fib:0}};
@@ -257,6 +257,7 @@ const fmtD=s=>s.slice(8,10)+'/'+s.slice(5,7)+' '+tm(s);
 const F={
 'Arroz branco':[['colher de chá',7,1.5],['colher de sopa',33,7],['colher grande (servir)',65,14],['escumadeira',156,34]],
 'Feijão':[['colher de sopa',15,3],['concha',77,14]],
+'Kentucky Salad (KFC)':[['unidade',520,48]],'Crunch Coronel (KFC)':[['unidade',230,29]],
 'Vina (salsicha de cachorro-quente)':[['unidade',104,2.8],['concha',166,4.5],['colher de sopa',52,1.4],['fatia',10,0.3]],
 'Bombom Charge (caixa Nestlé)':[['unidade',90,12]],
 'Bombom Smash (caixa Nestlé)':[['unidade',87,14]],
@@ -410,7 +411,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 45. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 46. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
@@ -491,10 +492,14 @@ async function aiPhoto(){const st=$('#ais');if(!D.ai.key){st.textContent='Falta 
  if(!mealPhoto){st.textContent='Tire ou escolha a foto primeiro.';return}
  const known=Object.keys(F).filter(x=>x!==OUT).join(', ');st.textContent='Analisando… ⏳';
  const prompt='Você é nutricionista. Identifique cada alimento do prato na foto e estime porção e valores. Se o alimento for parecido com algum desta lista, use exatamente esse nome: '+known+'. Responda SOMENTE JSON: [{"alimento":string,"porcao":string,"gramas":number,"kcal":number,"carb_g":number,"proteina_g":number,"gordura_g":number,"fibra_g":number}]. Valores para a porção visível total daquele item.';
- try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(D.ai.model)+':generateContent?key='+encodeURIComponent(D.ai.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:mealPhoto.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})});
-  if(r.status===429){st.textContent='Limite grátis do dia atingido. Use as medidas manuais ou tente amanhã.';return}
-  if(!r.ok){st.textContent='Erro '+r.status+' (confira a chave/modelo).';return}
-  const j=await r.json();let t=j.candidates[0].content.parts.map(p=>p.text||'').join('');const arr=JSON.parse(t.replace(/```json|```/g,''));
+ try{let t='',lim=false;
+  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(D.ai.model)+':generateContent?key='+encodeURIComponent(D.ai.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:mealPhoto.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})});
+   if(r.ok){const j=await r.json();t=j.candidates[0].content.parts.map(p=>p.text||'').join('')}else{lim=r.status===429;if(!(D.ai.x&&D.ai.x.groq)){st.textContent=lim?'Limite grátis do dia atingido. Dica: coloque uma chave grátis da Groq em Perfil > IA (ela também lê fotos). Ou use as medidas manuais.':'Erro '+r.status+' (confira a chave/modelo).';return}}}catch(e){if(!(D.ai.x&&D.ai.x.groq))throw e}
+  if(!t){st.textContent='Gemini no limite, tentando a Groq… ⏳';
+   const g=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+D.ai.x.groq},body:JSON.stringify({model:'meta-llama/llama-4-scout-17b-16e-instruct',temperature:0.2,messages:[{role:'user',content:[{type:'text',text:prompt+' Responda apenas o array JSON.'},{type:'image_url',image_url:{url:mealPhoto}}]}]})});
+   if(!g.ok){st.textContent='Limite grátis atingido (Gemini e Groq). Use as medidas manuais ou tente amanhã.';return}
+   t=(await g.json()).choices[0].message.content}
+  const arr=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
   arr.forEach(i=>mealItems.push({f:i.alimento+' (IA)',m:i.porcao+' ~'+Math.round(i.gramas)+'g',q:1,kcal:+i.kcal||0,carb:+i.carb_g||0,prot:+i.proteina_g||0,fat:+i.gordura_g||0,fib:+i.fibra_g||0}));
   st.textContent='Pronto: '+arr.length+' itens adicionados. Confira e remova com ✕ o que estiver errado. É uma estimativa.';showIts()}
  catch(e){st.textContent='Não consegui analisar (sem internet ou resposta inválida).'}}
