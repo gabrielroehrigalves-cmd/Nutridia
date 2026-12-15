@@ -84,8 +84,30 @@ function hallHtml(){const h=hall();if(!h)return'';const p=P(),pt=h.pts,W=300,Hh=
  <div class="warn">Modelo dinâmico de Hall et al., <i>Lancet</i> 2011 (apêndice oficial do NIH): considera que o corpo gasta menos conforme você emagrece e se adapta à dieta. <b>Simplificação minha:</b> não incluí glicogênio/água, então as 1-2 primeiras semanas na balança podem cair mais rápido que o previsto. É uma média de população, não garante o seu resultado: compare com a balança a cada 2-3 semanas.</div></div>`}
 let wPhoto='';
 function pickWp(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,360/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);wPhoto=c.toDataURL('image/jpeg',.55);$('#wpv').innerHTML='<img class="ph" src="'+wPhoto+'" style="max-height:120px">'};im.src=r.result};r.readAsDataURL(f)}
+
+function monOf(d){const t=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));t.setDate(t.getDate()-((t.getDay()+6)%7));return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
+function addD(d,n){const t=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));t.setDate(t.getDate()+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
+function estW(upTo){const L=D.wt.filter(x=>x.w).sort((a,b)=>a.t<b.t?-1:1),b=L[L.length-1],c=calc();if(!b||!c)return null;
+ const bd=day(b.t);let from=addD(bd,1);const lim=addD(upTo,-28);if(from<lim)from=lim;
+ let bal=0,n=0,miss=0,gym=0;
+ for(let d=from;d<upTo;d=addD(d,1)){n++;const k=tot(d).k;if(k<300){miss++;continue}
+  const ex=D.ex.filter(e=>day(e.t)===d),burn=P().addEx===false?0:ex.reduce((a,e)=>a+(+e.burn||0),0);
+  bal+=k-(c.tdee+burn);if(ex.some(e=>/muscula|força|forca|peso|crossfit|circuito/i.test(e.type||''))&&tot(d).p>=1.4*b.w)gym++}
+ const dk=bal/7700,lean=Math.min(0.5,gym*0.03);
+ return{m:upTo,w:Math.round((b.w+dk+lean)*10)/10,base:b.w,bd,bal:Math.round(bal),dk:Math.round(dk*100)/100,lean:Math.round(lean*100)/100,n,miss,gym}}
+function monCheck(){const mon=monOf(day(nowL()));if(D.est&&D.est.m===mon)return;const e=estW(mon);if(e){D.est=e;save()}}
+function estCard(){monCheck();const e=D.est;if(!e)return'';const f=d=>d.slice(8,10)+'/'+d.slice(5,7);
+ const real=D.wt.filter(x=>x.w&&day(x.t)>=e.m).sort((a,b)=>a.t<b.t?-1:1).pop();
+ const sg=v=>(v>0?'+':'')+v.toFixed(2).replace('.',',');
+ let h=`<div class="card"><h2>⚖️ Estimativa de peso · segunda ${f(e.m)}</h2><div class="big">≈ ${String(e.w).replace('.',',')} kg</div>
+ <div class="mut">Partiu do seu peso real de <b>${String(e.base).replace('.',',')} kg</b> (${f(e.bd)}). Em ${e.n} dia(s): déficit/superávit de calorias <b>${sg(e.dk)} kg</b> (${e.bal>0?'+':''}${e.bal} kcal)${e.gym?`; treinos de força com proteína boa: <b>${sg(e.lean)} kg</b> (possível massa magra/retenção)`:''}.${e.miss?` ${e.miss} dia(s) sem comida registrada contaram como manutenção.`:''} É só uma estimativa.</div>`;
+ if(real&&real.w)h+=`<div class="mut" style="margin-top:8px">✅ Peso real registrado: <b>${String(real.w).replace('.',',')} kg</b> (diferença da estimativa: ${sg(real.w-e.w)} kg). A próxima estimativa parte dele.</div>`;
+ else h+=`<div class="row" style="margin-top:8px;align-items:end"><div><label>Peso real de hoje (kg)</label><input id="rw" type="number" step="0.1" inputmode="decimal"></div><button class="s" onclick="saveRW()">Atualizar peso real</button></div>`;
+ return h+'</div>'}
+function saveRW(){const w=+$('#rw').value;if(!(w>20&&w<400))return alert2('Peso inválido (kg).');
+ D.wt.push({id:id(),t:nowL(),w});D.p.w=w;applyCalib();save();render()}
 function wtHtml(){const p=P(),A=[...D.wt].sort((a,b)=>a.t<b.t?-1:1),L=A.filter(x=>x.w),WS=A.filter(x=>x.c),PH=A.filter(x=>x.ph);
- let h=`<div class="card"><h2>⚖️ Pesagem, cintura e foto</h2><div class="mut">Preencha o que quiser (peso, cintura e/ou foto). O app grava sozinho a data e a hora do celular. Só o peso entra no ajuste do gasto; cintura e foto mostram a perda de gordura mesmo quando a balança não desce.</div>
+ let h=estCard()+`<div class="card"><h2>⚖️ Pesagem, cintura e foto</h2><div class="mut">Preencha o que quiser (peso, cintura e/ou foto). O app grava sozinho a data e a hora do celular. Só o peso entra no ajuste do gasto; cintura e foto mostram a perda de gordura mesmo quando a balança não desce.</div>
  <div class="row"><div><label>Peso (kg)</label><input id="wv" type="number" step="0.1" inputmode="decimal"></div><div><label>Cintura (cm, na altura do umbigo)</label><input id="wc" type="number" step="0.5" inputmode="decimal"></div></div>
  <label>📷 Foto de progresso (opcional)</label><input type="file" accept="image/*" onchange="pickWp(this)"><div id="wpv"></div>
  <label>Data/hora (auto; só p/ corrigir)</label><input type="datetime-local" id="wt">
@@ -320,7 +342,7 @@ hoje(){const d=day(nowL()),c=calc(),t=tot(d);
  const gl=glAll().filter(g=>day(g.t)===d).sort((a,b)=>a.t<b.t?-1:1);
  const ins=gl.reduce((a,g)=>a+(+g.u||0),0);
  const lastG=glAll().filter(g=>g.v).sort((a,b)=>a.t<b.t?1:-1)[0];
- let h=`<div class="card"><div class="mut">${new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</div>`;
+ let h=estCard()+`<div class="card"><div class="mut">${new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</div>`;
  if(c){const ex=exToday(),lim=c.kcal+ex,pk=Math.min(1,t.k/lim),pc=Math.min(100,t.c/c.carb*100),over=t.k>lim,R=52,CI=2*Math.PI*R;
   h+=`<div class="row" style="align-items:center;margin-top:8px"><svg width="124" height="124" viewBox="0 0 124 124" style="flex:0 0 124px"><circle cx="62" cy="62" r="52" fill="none" stroke="var(--bar)" stroke-width="12"/><circle cx="62" cy="62" r="52" fill="none" stroke="hsl(${applyTheme()},100%,58%)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(CI*pk).toFixed(1)} ${CI.toFixed(1)}" transform="rotate(-90 62 62)" style="filter:drop-shadow(0 0 6px var(--gs))"/><text x="62" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="#eafff3">${t.k}</text><text x="62" y="80" text-anchor="middle" font-size="11" fill="#8aa395">comidas</text></svg>
   <div><div class="mut">${over?'Acima da meta':'Restam hoje'}</div><div class="big" style="color:${over?'var(--r)':'var(--t)'}">${Math.abs(lim-t.k)} kcal</div><div class="mut" style="margin-top:4px">Limite do dia: <b>${lim} kcal</b>${ex?`<br>(meta ${c.kcal} + treino ${ex})`:''}<br>Máximo sem déficit: <b>${c.tdee+ex} kcal</b></div><span class="chip" style="margin-top:6px">${t.k>=c.tdee+ex?'Passou do máximo':over?'Passou do limite do déficit':pk>=.9?'Quase no limite':pk>=.7?'Atenção':'No caminho ✓'}</span></div></div>
@@ -411,7 +433,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 48. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 49. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
