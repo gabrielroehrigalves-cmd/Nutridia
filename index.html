@@ -358,7 +358,7 @@ ref(){return`<div class="card"><h2>🍽 Adicionar alimento</h2>
  <details style="margin-top:12px"><summary class="mut">📷 Foto do prato inteiro (opcional, IA estima os itens)</summary><input type="file" accept="image/*" id="ph" onchange="pickPh(this)"><div id="phv"></div><button class="s" onclick="aiPhoto()">🤖 Analisar prato com IA</button><div class="mut" id="ais"></div></details></div>`},
 esp(){const L=[...D.ex].sort((a,b)=>a.t<b.t?1:-1).slice(0,8);
  return`<div class="card"><h2>🏃 Atividade física</h2>
- <label>Atividade (escolha da lista)</label><select id="etp">${ACT.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('')}<option value="-1">Outro (sem cálculo)</option></select>
+ <label>Atividade (escolha da lista)</label><select id="etp">${ACT.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('')}<option value="-1">✨ Outra (a IA calcula o gasto)</option></select>
  <label>Nome (escreva ou toque em um já usado)</label><input id="et" placeholder="ex: treino de quadra" autocomplete="off">
  <div>${[...new Set(D.ex.map(e=>e.type).filter(Boolean))].slice(-6).reverse().map(n=>`<span class="chip" style="background:var(--c2);color:var(--t);border:1px solid var(--bd);cursor:pointer;margin:4px 4px 0 0" onclick="$('#et').value=this.textContent">${String(n).replace(/</g,'&lt;')}</span>`).join('')}</div>
  <label style="margin-top:12px">Duração (máx. 200 min)</label><div class="wheel"><div class="wc" id="whH"></div><div class="wc" id="whM"></div><div class="wband"></div></div><input type="hidden" id="ed" value="60">
@@ -370,7 +370,7 @@ esp(){const L=[...D.ex].sort((a,b)=>a.t<b.t?1:-1).slice(0,8);
   <div>${[['🍌 banana',22],['🧃 suco',25],['🍬 gel',25],['🍞 pão',25]].map(c=>`<span class="chip" style="background:var(--c2);color:var(--t);border:1px solid var(--bd);cursor:pointer;margin:6px 4px 0 0" onclick="exFood('${k}','${c[0].slice(3)}',${c[1]})">${c[0]}</span>`).join('')}</div></div></div>`}).join('')}
  ${D.p.nd?`<div class="card" style="padding:12px"><label style="margin-top:0">Comi durante (opcional)</label><div class="row"><input id="efd" placeholder="ex: banana" style="flex:2"><input id="ecd" type="number" inputmode="decimal" placeholder="carb (g)"></div></div>`:''}
  <div class="card" style="padding:12px"><a href="#" onclick="$('#enw').classList.toggle('hide');return false" style="text-decoration:none">📝 Observações ›</a><div id="enw" class="hide"><textarea id="en" rows="2"></textarea></div></div>
- <button onclick="addE()">Salvar atividade</button>
+ <button id="exbtn" onclick="addE()">Salvar atividade</button>
  <div class="card"><h2>Histórico</h2>${L.map(e=>`<div class="it"><span><b>${e.type}</b> ${e.dur||'?'}min<br><span class="mut">${e.burn?'~'+e.burn+' kcal · ':''}${D.p.nd?'':`glic: ${e.gb||'-'} → ${e.gd||'-'} → ${e.ga||'-'} · insulina ${e.ib||0}/${e.id||0}/${e.ia||0}U ${e.drop!=='não'?'· ⚠️ '+e.drop:''}`}</span></span><span class="mut">${fmtD(e.t)} <a href="#" onclick="del('ex','${e.id0}');return false">✕</a></span></div>`).join('')||'<div class="mut">Vazio.</div>'}</div>`},
 dias(){updSum();save();
  if(D.vd){const k=D.vd,gl=glAll().filter(g=>day(g.t)===k).sort((a,b)=>a.t<b.t?-1:1),sm=D.sum[k];
@@ -411,7 +411,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 47. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 48. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
@@ -527,14 +527,22 @@ async function saveMeal(){if(saving)return;if(!mealItems.length)return alert2('A
 function initWheel(){const H=$('#whH'),M=$('#whM');if(!H||!M)return;
  H.innerHTML=[0,1,2,3].map(i=>`<div>${i} h</div>`).join('');M.innerHTML=Array.from({length:60},(_,i)=>`<div>${i} min</div>`).join('');
  const cur=c=>Math.round(c.scrollTop/36),mark=c=>{const k=cur(c);[...c.children].forEach((d,i)=>d.classList.toggle('sel',i===k))};
- const upd=()=>{let h=cur(H),m=cur(M);if(h*60+m>200){m=200-h*60;M.scrollTo({top:m*36,behavior:'smooth'})}if(h*60+m<5){m=5;M.scrollTo({top:m*36,behavior:'smooth'})}$('#ed').value=h*60+m;mark(H);mark(M)};
+ const upd=()=>{let h=cur(H),m=cur(M);if(h*60+m>200){m=200-h*60;M.scrollTo({top:m*36,behavior:'smooth'})}if(h*60+m<5){m=5;M.scrollTo({top:m*36,behavior:'smooth'})}const ee=$('#ed');if(!ee)return;ee.value=h*60+m;mark(H);mark(M)};
  let t;[H,M].forEach(c=>c.addEventListener('scroll',()=>{mark(c);clearTimeout(t);t=setTimeout(upd,120)}));
  const v=+$('#ed').value||60;H.scrollTop=Math.floor(v/60)*36;M.scrollTop=(v%60)*36;mark(H);mark(M)}
 function exTog(k){$('#exp_'+k).classList.toggle('hide')}
 function exFood(k,n,c){const f=$('#ef'+k),cc=$('#ec'+k);f.value=f.value?f.value+', '+n:n;cc.value=(+cc.value||0)+c;exSum()}
 function exSum(){['b','d','a'].forEach(k=>{const v=$('#eg'+k).value,u=$('#ei'+k).value,f=$('#ef'+k).value,c=$('#ec'+k).value,p=[];if(v)p.push('🩸 '+v);if(u)p.push('💉 '+u+'U');if(f||c)p.push('🍽 '+(f||'')+(c?' '+c+'g':''));$('#exs_'+k).textContent=p.join(' · ')||'toque para adicionar';$('#exd_'+k).style.background=p.length?'var(--g)':'none';$('#exd_'+k).style.borderColor=p.length?'var(--g)':'var(--m)'})}
-function addE(){const g=i=>{const e=$('#'+i);return e?e.value:''};
- const ai=+g('etp'),met=ai>=0?ACT[ai][1]:0,dur=+g('ed')||0,burn=Math.round(burnOf(met,P().w||70,dur));
+async function addE(){const g=i=>{const e=$('#'+i);return e?e.value:''};
+ const ai=+g('etp'),dur=+g('ed')||0;let met=ai>=0?ACT[ai][1]:0;
+ if(ai<0){const nm=g('et').trim();if(!nm)return alert2('Escreva o nome da atividade (ex: caminhada passeio) no campo <b>Nome</b>.');
+  D.exm=D.exm||{};const key=norm(nm);met=D.exm[key]||0;
+  if(!met){const b=$('#exbtn');if(b){b.disabled=true;b.textContent='IA calculando… ⏳'}
+   try{const r=await ask('Você é fisiologista do exercício. Para a atividade "'+nm+'", dê o MET segundo o Compêndio de Atividades Físicas 2011 (Ainsworth), para um adulto em ritmo comum. Se o nome indicar intensidade (passeio, leve, forte), use-a. Responda SOMENTE JSON: {"met":número}');
+    const m=+r.met;if(m>=1&&m<=20){met=m;D.exm[key]=m}}catch(e){}
+   if(b){b.disabled=false;b.textContent='Salvar atividade'}
+   if(!met)return alert2('A IA não respondeu agora (limite ou sem internet). Tente de novo em instantes ou escolha uma atividade parecida da lista.')}}
+ const burn=Math.round(burnOf(met,P().w||70,dur));
  D.ex.push({id0:id(),burn,t:g('etm')||nowL(),type:g('et')||(ai>=0?ACT[ai][0]:'Atividade'),dur:g('ed'),gb:g('egb'),ib:g('eib'),fb:g('efb'),cb:g('ecb'),gd:g('egd'),id:g('eid'),fd:g('efd'),cd:g('ecd'),drop:g('edr'),ga:g('ega'),ia:g('eia'),fa:g('efa'),ca:g('eca'),n:g('en')});
  save();let m='';if(g('edr')==='hipo'||+g('ega')&&+g('ega')<70)m='Houve baixa: da próxima vez considere comer carboidrato antes ou reduzir a insulina (converse com seu médico).';
  go('hoje');if(burn)alert2('Gasto líquido estimado do treino: <b>'+burn+' kcal</b>'+(P().addEx===false?'':' (somado ao seu limite de hoje)'));if(m)alert2(m)}
