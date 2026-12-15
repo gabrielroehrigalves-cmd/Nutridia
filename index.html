@@ -91,7 +91,7 @@ function estW(upTo){const L=D.wt.filter(x=>x.w).sort((a,b)=>a.t<b.t?-1:1),b=L[L.
  const bd=day(b.t);let from=addD(bd,1);const lim=addD(upTo,-28);if(from<lim)from=lim;
  let bal=0,n=0,miss=0,gym=0;
  for(let d=from;d<upTo;d=addD(d,1)){n++;const k=tot(d).k;if(k<300){miss++;continue}
-  const ex=D.ex.filter(e=>day(e.t)===d),burn=P().addEx===false?0:ex.reduce((a,e)=>a+(+e.burn||0),0);
+  const ex=D.ex.filter(e=>day(e.t)===d),burn=P().addEx===false?0:ex.reduce((a,e)=>a+exB(e),0);
   bal+=k-(c.tdee+burn);if(ex.some(e=>/muscula|força|forca|peso|crossfit|circuito/i.test(e.type||''))&&tot(d).p>=1.4*b.w)gym++}
  const dk=bal/7700,lean=Math.min(0.5,gym*0.03);
  return{m:upTo,w:Math.round((b.w+dk+lean)*10)/10,base:b.w,bd,bal:Math.round(bal),dk:Math.round(dk*100)/100,lean:Math.round(lean*100)/100,n,miss,gym}}
@@ -138,7 +138,10 @@ function addW(){const w=+$('#wv').value,c=+$('#wc').value;if(!w&&!c&&!wPhoto)ret
 const ACT=[['Handebol (treino/jogo em equipe)',8.0],['Corrida 8 km/h',8.3],['Corrida 9,7 km/h',9.8],['Corrida 11 km/h',11.0],['Caminhada rápida 5,6 km/h',4.3],['Musculação pesada (6-10 reps, perto da falha)',6.0],['Musculação moderada (leve/média, 8-15 reps)',3.5],['Circuito moderado',4.3],['Circuito intenso (kettlebell)',8.0],['Bicicleta lazer leve até 16 km/h',4.0],['Bicicleta leve 16-19 km/h',6.8],['Bicicleta moderada 19-22 km/h',8.0],['Bicicleta forte 22-26 km/h',10.0],['Bicicleta muito forte 26-31 km/h',12.0],['Bicicleta competição acima de 32 km/h',15.8],['Bicicleta ergométrica leve (50-89 W)',4.8],['Bicicleta ergométrica moderada (90-100 W)',6.8],['Bicicleta ergométrica forte (101-160 W)',8.8],['Bicicleta ergométrica muito forte (161-200 W)',11.0],['Pular corda ritmo moderado',11.8]];
 const SUG=[['Caminhada rápida 5,6 km/h',4.3,'caminhar em ritmo acelerado, em terreno plano'],['Corrida 8 km/h',8.3,'correr (ritmo de ~7,5 min por km)'],['Corrida 9,7 km/h',9.8,'correr (ritmo de ~6 min por km)'],['Circuito intenso',8.0,'circuito com kettlebell/pesos e pouco descanso'],['Bicicleta 19-22 km/h',8.0,'pedalar em ritmo moderado']];
 const burnOf=(met,kg,min)=>Math.max(0,(met-1))*kg*min/60;
-function exToday(){const d=day(nowL());return D.p.addEx===false?0:Math.round(D.ex.filter(e=>day(e.t)===d).reduce((a,e)=>a+(+e.burn||0),0))}
+const hbOn=()=>D.p&&(D.p.hb===1||D.p.hb===2);
+const exB=e=>hbOn()&&/handebol/i.test(e.type||'')?0:(+e.burn||0);
+function hbExtra(){const p=D.p;if(!hbOn()||!p.w)return 0;const add=4*7*p.w/7,sub=D.p.hb===2?2*5*p.w/7:0;return Math.round(add-sub)}
+function exToday(){const d=day(nowL());return D.p.addEx===false?0:Math.round(D.ex.filter(e=>day(e.t)===d).reduce((a,e)=>a+exB(e),0))}
 function gymHtml(E,w){const m=E/((6.0-1)*w/60),sets=Math.max(4,Math.round(m/3)),ex=Math.max(3,Math.min(6,Math.ceil(sets/4)));
  return`<div class="it" style="display:block"><b>🏋️ Musculação pesada (6 a 10 repetições)</b><div class="mut" style="margin-top:4px">Para ~${E} kcal: cerca de <b>${Math.round(m)} min</b> de academia, contando os descansos (~${sets} séries pesadas, em ${ex} exercícios).<br>• Exercícios multiarticulares: agachamento, supino, remada, levantamento terra, desenvolvimento.<br>• Cada série: carga que leve a 6-10 repetições, perto da falha (a última série pode cair para 6-8).<br>• Descanso de 90 s a 3 min. Para gastar mais: <b>mais séries/exercícios</b> (o volume é o que mais aumenta o gasto) ou descanso menor, em <b>superséries/circuito</b>.<br>• Aquecimento antes e boa técnica sempre.</div></div>`}
 function overHtml(t,lim){const c=calc();if(!c||t.k<=lim)return'';const E=t.k-lim,w=P().w||70;
@@ -268,7 +271,7 @@ function addFood(){const st=$('#fs');const name=$('#fn').value.trim(),g=+$('#fg'
  ['fn','fg','mq','tq'].forEach(i=>$('#'+i).value='');labPhoto='';$('#lbv').innerHTML='';
  st.innerHTML='Adicionado ✓ Adicione mais alimentos ou toque em <b>Salvar refeição</b>.';showIts()}
 function updSum(){const c=calc();const ds=[...new Set(D.meals.map(m=>day(m.t)))];
- ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};D.sum[d]={k:t.k,c:t.c,p:t.p,f:t.f,b:t.b,g:c?c.tdee+(D.p.addEx===false?0:Math.round(D.ex.filter(e=>day(e.t)===d).reduce((x,e)=>x+(+e.burn||0),0))):o.g,mk:c?c.kcal:o.mk,mc:c?c.carb:o.mc}})}
+ ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};D.sum[d]={k:t.k,c:t.c,p:t.p,f:t.f,b:t.b,g:c?c.tdee+(D.p.addEx===false?0:Math.round(D.ex.filter(e=>day(e.t)===d).reduce((x,e)=>x+exB(e),0))):o.g,mk:c?c.kcal:o.mk,mc:c?c.carb:o.mc}})}
 function purge(){updSum();const h=36e5;D.meals=D.meals.filter(m=>m.t>=iso(720*h));D.meals.forEach(m=>{if(m.photo&&m.t<iso(48*h))delete m.photo});D.ex=D.ex.filter(e=>e.t>=iso(720*h));D.gl=D.gl.filter(g=>g.t>=iso(720*h))}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(D));return true}catch(e){return false}};
 
@@ -312,10 +315,10 @@ const P=()=>D.p;
 function effPal(){const p=D.p;return(p.auto!==false&&p.palAdj)?p.palAdj:(+p.act||1.55)}
 function calc(){const p=P();if(!p.w||!p.h||!p.a)return null;
  const tmb=10*p.w+6.25*p.h-5*p.a+(p.s==='f'?-161:5);
- const tdee=tmb*effPal();const def=+p.def||500;
+ const tdee=tmb*effPal()+hbExtra();const def=+p.def||500;
  const kcal=Math.max(p.s==='f'?1200:1500,Math.round(tdee-def));
  const carb=Math.round(kcal*(+p.cp||40)/100/4);
- const prot=Math.round(1.6*p.w);const wk=(def*7/7700).toFixed(2);
+ const prot=Math.round(1.6*p.w/5)*5;const wk=(def*7/7700).toFixed(2);
  return{tmb:Math.round(tmb),tdee:Math.round(tdee),kcal,carb,prot,wk,imc:(p.w/((p.h/100)**2)).toFixed(1),lo:Math.round(tmb*0.9),hi:Math.round(tmb*1.1)}}
 const mb=(n,v,goal,lim)=>{const pc=Math.min(100,v/goal*100),over=lim&&v>goal;return`<div class="mut" style="margin-top:10px">${n} · ${v} / ${goal} g${lim?' (máx.)':''}</div><div class="bar"><i style="width:${pc}%;${over?'background:linear-gradient(90deg,#ff8a3d,#ff3b4e)':''}"></i></div>`};
 function macHtml(t,c){const fg=Math.max(20,Math.round((c.kcal-4*c.prot-4*c.carb)/9)),fi=Math.round(c.kcal/1000*14);return mb('Proteína',t.p,c.prot,false)+mb('Gordura',t.f,fg,true)+mb('Fibras',t.b,fi,false)}
@@ -417,9 +420,10 @@ per(){const p=P(),c=calc(),r=D.rem;
  <div class="row"><div><label>Sexo</label><select id="ps"><option value="m" ${p.s==='m'?'selected':''}>Masculino</option><option value="f" ${p.s==='f'?'selected':''}>Feminino</option></select></div><div><label>Idade</label><input id="pa" type="number" value="${p.a||''}"></div></div>
  <div class="row"><div><label>Peso (kg)</label><input id="pw" type="number" step="0.1" value="${p.w||''}"></div><div><label>Altura (cm)</label><input id="ph2" type="number" value="${p.h||''}"></div></div>
  <div class="row"><div><label>Peso meta (kg)</label><input id="pm" type="number" step="0.1" value="${p.m||''}"></div><div><label>Déficit (kcal/dia)</label><input id="pd" type="number" value="${p.def||500}"></div></div>
- <label>Atividade</label><select id="pact">${[[1.55,'Sedentário: sem exercício regular (PAL 1,55)'],[1.65,'Leve: exercício 3-4x/semana (PAL 1,65)'],[1.75,'Ativo: ~1h/dia de exercício moderado/intenso (PAL 1,75)'],[2.0,'Muito ativo: trabalho/esporte pesado, várias horas (PAL 2,00)']].map(a=>`<option value="${a[0]}" ${(p.act||1.55)==a[0]?'selected':''}>${a[1]}</option>`).join('')}</select>
+ <label>Atividade</label><select id="pact">${[[1.55,'Sedentário: sem exercício regular (PAL 1,55)'],[1.65,'Dia a dia parado + treino intenso 3-5x/semana (PAL 1,65)'],[1.75,'Ativo: ~1h/dia de exercício moderado/intenso (PAL 1,75)'],[2.0,'Muito ativo: trabalho/esporte pesado, várias horas (PAL 2,00)']].map(a=>`<option value="${a[0]}" ${(p.act||1.55)==a[0]?'selected':''}>${a[1]}</option>`).join('')}</select>
  <label>% das calorias em carboidrato (ajustável; só para a meta de carbo)</label><input id="pcp" type="number" value="${p.cp||40}">
  <label>% de gordura corporal medida (InBody/bioimpedância, opcional)</label><input id="pbf" type="number" step="0.1" inputmode="decimal" value="${p.bf||''}"><div class="mut">Usado só na projeção de peso (modelo de Hall). Deixe vazio para estimar pela fórmula.</div>
+ <label>🤾 Handebol (2x/semana, 2 h cada)</label><select id="phb">${[[0,'Pausado / férias (não conta)'],[1,'Ativo, ALÉM dos meus treinos'],[2,'Ativo, SUBSTITUI 2 dos meus treinos']].map(a=>`<option value="${a[0]}" ${(p.hb||0)==a[0]?'selected':''}>${a[1]}</option>`).join('')}</select><div class="mut">Ativo soma o gasto do handebol separado do PAL (${hbExtra()?'hoje: +'+hbExtra()+' kcal/dia':'hoje: 0'}). Com ele ativo, o gasto dos treinos de handebol que você registrar não é somado de novo no limite do dia.</div>
  <label style="display:flex;gap:8px;align-items:center;color:var(--t)"><input type="checkbox" id="pauto" ${p.auto!==false?'checked':''} style="width:auto"> Ajuste automático do gasto pelo peso real</label>
  <label style="display:flex;gap:8px;align-items:center;color:var(--t)"><input type="checkbox" id="paddex" ${p.addEx!==false?'checked':''} style="width:auto"> Somar o gasto dos treinos registrados ao limite do dia <span class="mut">(use PAL sedentário se treinar; desligue se o PAL já inclui o treino)</span></label>
  <button onclick="saveP()">Salvar e calcular metas</button></div>
@@ -433,7 +437,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 50. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 51. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
@@ -571,7 +575,7 @@ async function addE(){const g=i=>{const e=$('#'+i);return e?e.value:''};
 function saveP(){const g=i=>$('#'+i).value;let hh=+g('ph2');if(hh>0&&hh<3)hh=Math.round(hh*100);
  if(!(hh>=100&&hh<=250))return alert2('Altura inválida. Digite em <b>centímetros</b> (ex: 175).');
  if(!(+g('pw')>=30&&+g('pw')<=400))return alert2('Peso inválido (kg).');if(!(+g('pa')>=10&&+g('pa')<=100))return alert2('Idade inválida.');
- $('#ph2').value=hh;D.p={nd:D.p.nd,rs:D.p.rs,bf:+(document.getElementById('pbf')||{}).value||undefined,palAdj:D.p.palAdj,auto:$('#pauto').checked,addEx:$('#paddex').checked,s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp')};save();render()}
+ $('#ph2').value=hh;D.p={nd:D.p.nd,rs:D.p.rs,bf:+(document.getElementById('pbf')||{}).value||undefined,palAdj:D.p.palAdj,hb:+(document.getElementById('phb')||{}).value||0,auto:$('#pauto').checked,addEx:$('#paddex').checked,s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:+g('pd'),act:+g('pact'),cp:+g('pcp')};save();render()}
 async function forceUpdate(){try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.href=location.pathname+'?u='+Date.now()}
 let timers=[];
 async function saveR(){D.rem.on=true;save();let m='Salvo.';try{if('Notification' in window){const r=await Notification.requestPermission();m+=r==='granted'?' Avisos permitidos ✓':' Avisos bloqueados (ative em Ajustes > Notificações).'}else m+=' Instale na Tela de Início para permitir avisos.'}catch(e){m+=' Avisos indisponíveis aqui.'}
