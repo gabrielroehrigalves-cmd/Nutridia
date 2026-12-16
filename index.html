@@ -92,8 +92,8 @@ function estW(upTo){const L=D.wt.filter(x=>x.w).sort((a,b)=>a.t<b.t?-1:1),b=L[L.
  const bd=day(b.t);let from=addD(bd,1);const lim=addD(upTo,-28);if(from<lim)from=lim;
  let bal=0,n=0,miss=0,gym=0;
  for(let d=from;d<upTo;d=addD(d,1)){n++;const k=tot(d).k;if(k<300){miss++;continue}
-  const ex=D.ex.filter(e=>day(e.t)===d),burn=P().addEx===false?0:ex.reduce((a,e)=>a+exB(e),0);
-  bal+=k-(c.tdee+burn);if(ex.some(e=>/muscula|força|forca|peso|crossfit|circuito/i.test(e.type||''))&&tot(d).p>=1.4*b.w)gym++}
+  const ex=D.ex.filter(e=>day(e.t)===d);
+  bal+=k-gDay(d);if(ex.some(e=>/muscula|força|forca|peso|crossfit|circuito/i.test(e.type||''))&&tot(d).p>=1.4*b.w)gym++}
  const dk=bal/7700,lean=Math.min(0.5,gym*0.03);
  return{m:upTo,w:Math.round((b.w+dk+lean)*10)/10,base:b.w,bd,bal:Math.round(bal),dk:Math.round(dk*100)/100,lean:Math.round(lean*100)/100,n,miss,gym}}
 function monCheck(){const mon=monOf(day(nowL()));const e=estW(mon);if(e){D.est=e;save()}}
@@ -113,9 +113,9 @@ function histCard(){const c=calc();if(!c)return'';updSum();const td=day(nowL());
  const ok=ks.filter(k=>D.sum[k].k>=300),skip=ks.length-ok.length;if(!ok.length)return'';
  const n=ok.length,ki=ok.reduce((a,k)=>a+D.sum[k].k,0),kg=ok.reduce((a,k)=>a+D.sum[k].g,0),bal=ki-kg,f=d=>d.slice(8,10)+'/'+d.slice(5,7),nf=v=>Math.round(v).toLocaleString('pt-BR'),kgf=v=>(v>0?'+':'')+v.toFixed(1).replace('.',',');
  const defD=ok.filter(k=>D.sum[k].k<D.sum[k].g).length;
- let h=`<div class="card"><h2>📊 Balanço de todo o histórico</h2>${dbl()?'<div class="warn">⚠️ Escolha primeiro no Perfil como contar os treinos: hoje o treino está contado 2 vezes e o gasto aparece alto demais.</div>':''}
+ let h=`<div class="card"><h2>📊 Balanço de todo o histórico</h2>
  <div class="mut">${f(ok[0])} até ${f(ok[n-1])} · ${n} dia(s) com comida registrada${skip?` (${skip} dia(s) com menos de 300 kcal registradas ficaram de fora)`:''}. Hoje não entra (o dia ainda não acabou).</div>
- <div class="it"><span>Média comida</span><b>${nf(ki/n)} kcal/dia</b></div><div class="it"><span>Média gasto (com treinos)</span><b>${nf(kg/n)} kcal/dia</b></div>
+ <div class="it"><span>Média comida</span><b>${nf(ki/n)} kcal/dia</b></div><div class="it"><span>Média gasto (dia a dia + treinos registrados)</span><b>${nf(kg/n)} kcal/dia</b></div>
  <div class="it"><span>${bal<0?'Déficit médio':'Superávit médio'}</span><b style="color:${bal<0?'var(--t)':'var(--r)'}">${nf(Math.abs(bal/n))} kcal/dia</b></div>
  <div class="it"><span>Dias em déficit</span><b>${defD} de ${n}</b></div>
  <div class="it"><span>Total do período</span><b>${bal>0?'+':''}${nf(bal)} kcal ≈ ${kgf(bal/7700)} kg</b></div>`;
@@ -123,7 +123,7 @@ function histCard(){const c=calc();if(!c)return'';updSum();const td=day(nowL());
  if(W.length){const lw=W[W.length-1],e=estW(td);if(e)h+=`<div class="it"><span>Peso estimado hoje</span><b>≈ ${String(e.w).replace('.',',')} kg</b></div><div class="mut">Partindo do peso real de ${String(lw.w).replace('.',',')} kg (${f(day(lw.t))}) + ${e.n} dia(s) depois dele.</div>`;
   if(W.length>1){const a=W[0],b=lw,da=day(a.t),db=day(b.t),pk=ok.filter(k=>k>=da&&k<db),pb=pk.reduce((x,k)=>x+D.sum[k].k-D.sum[k].g,0);
    if(pk.length)h+=`<div class="mut" style="margin-top:8px">⚖️ Balança de ${f(da)} a ${f(db)}: <b>${kgf(b.w-a.w)} kg</b>. Pelas calorias registradas nesse período: <b>${kgf(pb/7700)} kg</b>.${Math.abs((b.w-a.w)-pb/7700)>1?' Diferença grande: no começo da dieta sai muita água; e comida esquecida ou porção maior que a registrada também mudam a conta.':''}</div>`}}
- return h+'<div class="mut" style="margin-top:8px">Estimativa: 7.700 kcal ≈ 1 kg. O gasto usa o seu perfil de hoje.</div></div>'}
+ return h+'<div class="mut" style="margin-top:8px">Gasto de cada dia = dia a dia parado (PAL '+(pmode()==='reg'&&!dbl()?String(+effPal().toFixed(2)).replace('.',','):'1,40')+', sem treino) + só os exercícios que você registrou naquele dia. 7.700 kcal ≈ 1 kg.</div></div>'}
 function wtHtml(){const p=P(),A=[...D.wt].sort((a,b)=>a.t<b.t?-1:1),L=A.filter(x=>x.w),WS=A.filter(x=>x.c),PH=A.filter(x=>x.ph);
  let h=estCard()+histCard()+`<div class="card"><h2>⚖️ Pesagem, cintura e foto</h2><div class="mut">Preencha o que quiser (peso, cintura e/ou foto). O app grava sozinho a data e a hora do celular. Só o peso entra no ajuste do gasto; cintura e foto mostram a perda de gordura mesmo quando a balança não desce.</div>
  <div class="row"><div><label>Peso (kg)</label><input id="wv" type="number" step="0.1" inputmode="decimal"></div><div><label>Cintura (cm, na altura do umbigo)</label><input id="wc" type="number" step="0.5" inputmode="decimal"></div></div>
@@ -162,6 +162,9 @@ const hbOn=()=>D.p&&pmode()==='med'&&(D.p.hb===1||D.p.hb===2);
 const exB=e=>hbOn()&&/handebol/i.test(e.type||'')?0:(+e.burn||0);
 function hbExtra(){const p=D.p;if(!hbOn()||!p.w)return 0;const add=4*7*p.w/7,sub=D.p.hb===2?2*5*p.w/7:0;return Math.round(add-sub)}
 function ex14(){if(D.p.addEx===false)return 0;const t=day(nowL()),f=addD(t,-14);return Math.round(D.ex.filter(e=>{const d=day(e.t);return d>=f&&d<t}).reduce((a,e)=>a+exB(e),0)/14)}
+function gBase(){const p=P();if(!p.w||!p.h||!p.a)return 0;const tmb=10*p.w+6.25*p.h-5*p.a+(p.s==='f'?-161:5);return Math.round(tmb*(pmode()==='reg'&&!dbl()?effPal():1.4))}
+function exDay(d){return Math.round(D.ex.filter(e=>day(e.t)===d).reduce((a,e)=>a+(+e.burn||0),0))}
+function gDay(d){return gBase()+exDay(d)}
 function exToday(){const d=day(nowL());return D.p.addEx===false?0:Math.round(D.ex.filter(e=>day(e.t)===d).reduce((a,e)=>a+exB(e),0))}
 function gymHtml(E,w){const m=E/((6.0-1)*w/60),sets=Math.max(4,Math.round(m/3)),ex=Math.max(3,Math.min(6,Math.ceil(sets/4)));
  return`<div class="it" style="display:block"><b>🏋️ Musculação pesada (6 a 10 repetições)</b><div class="mut" style="margin-top:4px">Para ~${E} kcal: cerca de <b>${Math.round(m)} min</b> de academia, contando os descansos (~${sets} séries pesadas, em ${ex} exercícios).<br>• Exercícios multiarticulares: agachamento, supino, remada, levantamento terra, desenvolvimento.<br>• Cada série: carga que leve a 6-10 repetições, perto da falha (a última série pode cair para 6-8).<br>• Descanso de 90 s a 3 min. Para gastar mais: <b>mais séries/exercícios</b> (o volume é o que mais aumenta o gasto) ou descanso menor, em <b>superséries/circuito</b>.<br>• Aquecimento antes e boa técnica sempre.</div></div>`}
@@ -292,7 +295,7 @@ function addFood(){const st=$('#fs');const name=$('#fn').value.trim(),g=+$('#fg'
  ['fn','fg','mq','tq'].forEach(i=>$('#'+i).value='');labPhoto='';$('#lbv').innerHTML='';
  st.innerHTML='Adicionado ✓ Adicione mais alimentos ou toque em <b>Salvar refeição</b>.';showIts()}
 function updSum(){const c=calc();const ds=[...new Set(D.meals.map(m=>day(m.t)))];
- ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};const xd=D.p.addEx===false?0:Math.round(D.ex.filter(e=>day(e.t)===d).reduce((x,e)=>x+exB(e),0));D.sum[d]={k:t.k,c:t.c,p:t.p,f:t.f,b:t.b,g:c?c.tdee+xd:o.g,mk:c?c.kcal+xd:o.mk,mc:c?c.carb:o.mc}})}
+ ds.forEach(d=>{const t=tot(d),o=D.sum[d]||{};const xd=D.p.addEx===false?0:Math.round(D.ex.filter(e=>day(e.t)===d).reduce((x,e)=>x+exB(e),0));D.sum[d]={k:t.k,c:t.c,p:t.p,f:t.f,b:t.b,g:c?gDay(d):o.g,mk:c?c.kcal+xd:o.mk,mc:c?c.carb:o.mc}})}
 function purge(){updSum();const h=36e5;D.meals=D.meals.filter(m=>m.t>=iso(720*h));D.meals.forEach(m=>{if(m.photo&&m.t<iso(48*h))delete m.photo});D.ex=D.ex.filter(e=>e.t>=iso(720*h));D.gl=D.gl.filter(g=>g.t>=iso(720*h))}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(D));return true}catch(e){return false}};
 
@@ -461,7 +464,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 54. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 55. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
