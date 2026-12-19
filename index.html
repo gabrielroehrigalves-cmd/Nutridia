@@ -213,12 +213,13 @@ async function ask(text){let last=null;
   catch(e){last=Object.assign(new Error('busy'),{detail:id+': '+(e.message||'')})}finally{clearTimeout(to)}}
  throw last||new Error('nokey')}
 const IND=/enlatad|calda|sabor|instantane|em po\b|industrializ|bebida|achocolat|molho|conserva|doce de|geleia|sorvete|biscoito|recheado/i;
-function sug(){const raw=$('#fn').value,q=norm(raw),box=$('#sg');if(!box)return;if(q.length<2){box.innerHTML='';return}
+function syncMu(){const mu=$('#mu');if(!mu)return;const fk=findF($('#fn').value.trim()),cur=mu.value,L=fk?F[fk].map(m=>m[0]).concat(MEDS.filter(x=>!F[fk].some(m=>m[0]===x))):MEDS;if(mu.dataset.k===(fk||''))return;mu.dataset.k=fk||'';mu.innerHTML=L.map(m=>`<option>${m}</option>`).join('');if(L.includes(cur))mu.value=cur}
+function sug(){syncMu();const raw=$('#fn').value,q=norm(raw),box=$('#sg');if(!box)return;if(q.length<2){box.innerHTML='';return}
  const qt=q.split(' ');const seen=new Set(),out=[];
  for(const n0 of foodList().concat(TACO.map(r=>r[0]))){const n=n0.trim(),t=norm(n);if(seen.has(t))continue;seen.add(t);if(qt.every(w=>t.split(' ').some(x=>x.startsWith(w))))out.push([n,(IND.test(n)&&!IND.test(raw)?2:0)+(t.startsWith(q)?0:1)])}
  out.sort((a,b)=>a[1]-b[1]||a[0].length-b[0].length);const top=out.slice(0,6);
  box.innerHTML=top.map(o=>'<button type="button">'+o[0].replace(/</g,'&lt;')+'</button>').join('');
- const bs=box.querySelectorAll('button');top.forEach((o,i)=>bs[i].onpointerdown=e=>{e.preventDefault();$('#fn').value=o[0];box.innerHTML=''});}
+ const bs=box.querySelectorAll('button');top.forEach((o,i)=>bs[i].onpointerdown=e=>{e.preventDefault();$('#fn').value=o[0];box.innerHTML='';syncMu()});}
 async function offSearch(q){const box=$('#sg');box.innerHTML='<div class="mut">Buscando produtos vendidos no Brasil… ⏳</div>';const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
  try{const r=await fetch('https://br.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=15&fields=product_name,brands,nutriments&tagtype_0=countries&tag_contains_0=contains&tag_0=brazil&search_terms='+encodeURIComponent(q),{signal:ac.signal});
   const j=await r.json();const L=(j.products||[]).filter(p=>p.product_name&&p.nutriments&&p.nutriments['energy-kcal_100g']!=null&&p.nutriments['carbohydrates_100g']!=null).slice(0,6);
@@ -464,7 +465,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--t)"><input type="checkbox" ${D.p.nd?'checked':''} onchange="D.p.nd=this.checked;if(this.checked){D.rem.on=false}save();sched();render()"> Usar sem a parte da diabetes</label></div>
 <div class="card"><details><summary style="font-size:17px;font-weight:800;list-style:none;cursor:pointer">🍽 Alimentos salvos <span class="mut">(${Object.keys(D.fd).length}) · toque para ver ou editar ▾</span></summary><div class="mut" style="margin-top:6px">Valores por 100 g que o app guardou. Corrija se algum estiver errado (valem para as próximas vezes).</div>
  ${Object.keys(D.fd).sort().map(k=>`<div class="opt"><b>${String(D.fd[k].n||k).replace(/</g,'&lt;')}</b><div class="row"><div><label>kcal/100 g</label><input type="number" step="any" value="${Math.round(D.fd[k].k||0)}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].k=+this.value;save()"></div><div><label>Carb/100 g</label><input type="number" step="any" value="${Math.round((D.fd[k].c||0)*10)/10}" onchange="D.fd['${k.replace(/'/g,"\\'")}'].c=+this.value;save()"></div></div></div>`).join('')||'<div class="mut">Nenhum ainda.</div>'}</details></div>
- <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 59. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
+ <div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 60. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>
  <div class="card"><h2>🤖 IA da foto (Gemini grátis)</h2><div class="mut">1) Abra <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> e entre com sua conta Google. 2) Toque em <b>Create API key</b> e copie. 3) Cole abaixo. A chave fica só neste iPhone.</div>
  <label>Chave da API</label><input id="aik" type="password" value="${D.ai.key}" autocomplete="off"><label>Modelo</label><input id="aim" value="${D.ai.model}">
  <button class="s" onclick="D.ai.key=$('#aik').value.trim();D.ai.model=$('#aim').value.trim()||'gemini-flash-latest';save();$('#aisv').textContent='Salvo ✓'">Salvar chave</button><button class="s" onclick="testAI()">Testar IA</button><div id="aisv" class="mut"></div></div>
