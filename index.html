@@ -5,8 +5,11 @@
 <style>
 :root{--g:#2dff8a;--g2:#00d4a0;--bg:#05080a;--c:#0e1512;--c2:#131d18;--t:#eafff3;--m:#8aa395;--r:#ff5a6a;--y:#ffc94d;--b:#5aa9ff;--line:#1b2a22;--on:#03130b;--gs:hsla(145,100%,58%,.45);--gs2:hsla(145,100%,58%,.12)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font:16px -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:96px}
-header{background:linear-gradient(180deg,var(--hd),var(--bg));padding:14px 18px 12px;padding-top:max(16px,env(safe-area-inset-top));font-weight:800;font-size:22px;letter-spacing:-.3px;color:var(--g);border-bottom:1px solid var(--line)}
+body{margin:0;font:16px -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--t)}
+/* Tela em 3 partes (topo, conteudo que rola, barra). Nada de position:fixed: no iOS 26 o que e fixo fica deslocado depois que o teclado fecha */
+html{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}body{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+#top{flex:none;height:env(safe-area-inset-top);background:var(--hd)}#scr{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding-bottom:16px}#pb{position:fixed;bottom:0;left:0;width:0;height:0;visibility:hidden}
+header{background:linear-gradient(180deg,var(--hd),var(--bg));padding:14px 18px 12px;font-weight:800;font-size:22px;letter-spacing:-.3px;color:var(--g);border-bottom:1px solid var(--line)}
 header span{color:var(--m)!important;font-weight:500!important;font-size:12px!important;display:block;letter-spacing:0}
 main{padding:12px;max-width:560px;margin:auto}
 .card{background:var(--c);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 0 18px var(--gs2)}
@@ -22,7 +25,7 @@ summary.sec{list-style:none;font-size:17px;font-weight:800;padding:0;display:fle
 .qb{background:var(--c2);border:1px solid var(--bd);color:var(--t);box-shadow:none;margin:0;padding:13px 4px;font-size:14px}
 .tl{display:flex;align-items:flex-start;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.tl:last-child{border:0}.tl>.k{flex:0 0 36px;font-size:12px;color:var(--m);padding-top:2px}.tl>.x{flex:1;min-width:0}.tl summary{padding:0}.tl details:not([open]) .cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dots{flex:0 0 40px;width:40px;height:34px;margin:-6px -8px -6px 0;padding:0;background:none;box-shadow:none;color:var(--m);font-size:22px;line-height:1}
-.sheet{position:fixed;inset:0;background:#000b;z-index:40;display:flex;align-items:flex-end}.sheet>div{width:100%;max-width:560px;margin:auto auto 0;background:var(--c);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+.sheet{position:absolute;inset:0;background:#000b;z-index:40;display:flex;align-items:flex-end}.sheet>div{width:100%;max-width:560px;margin:auto auto 0;background:var(--c);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px var(--gs2)}
 #sg{display:flex;flex-direction:column;margin-top:4px}#sg button{text-align:left;background:var(--sb);color:var(--t);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-top:3px;font:inherit;width:100%}
 .wheel{position:relative;display:flex;justify-content:center;height:180px;background:var(--c2);border-radius:14px;overflow:hidden;border:1px solid var(--bd)}
@@ -37,7 +40,7 @@ button:active{transform:scale(.98)}
 button.s{background:var(--c2);color:var(--t);border:1px solid var(--bd);box-shadow:none}
 button.sm{width:auto;padding:6px 10px;margin:0;font-size:13px}
 .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--nv);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 2px env(safe-area-inset-bottom)}
+nav{flex:none;display:flex;background:var(--nv);border-top:1px solid var(--line);padding:6px 2px env(safe-area-inset-bottom)}
 nav button{background:none;color:var(--m);border-radius:12px;margin:0;padding:7px 0 6px;font-size:10px;font-weight:600;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button.on{color:var(--g)}nav button.on svg{filter:drop-shadow(0 0 5px var(--gs))}
 .bar{height:9px;background:var(--bar);border-radius:9px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--g2),var(--g))}
@@ -51,9 +54,9 @@ details summary{cursor:pointer;padding:8px 0;list-style:none}details summary::-w
 img.ph{width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-top:8px}
 .hide{display:none}
 </style></head><body>
-<header>NutriDia<span>Calorias, carboidratos<i class="dm" style="font-style:normal"> e glicemia</i></span></header>
-<main id="v"></main>
-<nav id="nav"></nav>
+<div id="top"></div><div id="scr"><header>NutriDia<span>Calorias, carboidratos<i class="dm" style="font-style:normal"> e glicemia</i></span></header>
+<main id="v"></main></div>
+<nav id="nav"></nav><i id="pb"></i>
 <script>
 const $=s=>document.querySelector(s);const pad=n=>String(n).padStart(2,'0');
 const K='nutridia1';
@@ -289,6 +292,11 @@ function sug(){syncMu();const raw=$('#fn').value,q=norm(raw),box=$('#sg');if(!bo
  out.sort((a,b)=>a[1]-b[1]||a[0].length-b[0].length);const top=out.slice(0,6);
  box.innerHTML=top.map(o=>'<button type="button">'+o[0].replace(/</g,'&lt;')+'</button>').join('');
  const bs=box.querySelectorAll('button');top.forEach((o,i)=>bs[i].onpointerdown=e=>{e.preventDefault();$('#fn').value=o[0];box.innerHTML='';syncMu()});}
+const top0=()=>{const e=$('#scr');if(e)e.scrollTop=0};
+/* Altura da tela: medida sem teclado. No celular so cresce (ou muda ao girar), para o teclado nunca encolher a tela */
+let scrW=0,scrH=0;const campo=()=>{const a=document.activeElement;return!!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)};
+function fitScr(){const p=document.getElementById('pb');if(!p)return;const w=innerWidth,h=Math.round(Math.max(p.getBoundingClientRect().bottom,0))||innerHeight,pc=matchMedia('(pointer:fine)').matches;if(!pc&&campo()&&w===scrW)return;if(pc||w!==scrW||h>scrH){scrW=w;scrH=h;document.body.style.height=h+'px'}if(!campo()&&(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop)){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}}
+addEventListener('resize',fitScr);addEventListener('pageshow',fitScr);addEventListener('focusout',()=>[60,350,800].forEach(t=>setTimeout(fitScr,t)));document.addEventListener('visibilitychange',()=>{if(!document.hidden)fitScr()});if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(fitScr,60));fitScr();
 let _dk=null;const chkDay=()=>{try{const k=day(nowL());if(_dk&&k!==_dk&&typeof render==='function')render();_dk=k}catch(e){}};setInterval(chkDay,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkDay()});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function gem(parts){if(!D.ai.key)throw new Error('nokey');
@@ -500,7 +508,7 @@ function favCard(){const L=[...favs()].sort((a,b)=>(b.u||0)-(a.u||0)),S=(f,k)=>f
 /* ===== Relatorio da semana (domingo a sabado, sempre 7 dias ja terminados) ===== */
 let vw=null;
 const wkEnd=()=>{const t=day(nowL());return addD(t,-(new Date(t+'T12:00').getDay()+1))};
-function openWk(e){bEv('ler',5);go('dias');vw=e;D.wkSeen=wkEnd();save();render();scrollTo(0,0)}
+function openWk(e){bEv('ler',5);go('dias');vw=e;D.wkSeen=wkEnd();save();render();top0()}
 function wkSt(e){const a=addD(e,-6),ds=Array.from({length:7},(_,i)=>addD(a,i)),ok=ds.filter(d=>D.sum[d]&&D.sum[d].g&&D.sum[d].k>=minK()),n=ok.length,av=k=>n?ok.reduce((x,d)=>x+(D.sum[d][k]||0),0)/n:0,ct=f=>ok.filter(d=>f(D.sum[d])).length;
  const E=D.ex.filter(x=>{const d=day(x.t);return d>=a&&d<=e}),W=D.wt.filter(x=>x.w).sort(byT),wi=W.filter(x=>{const d=day(x.t);return d>=a&&d<=addD(e,1)});let dw=null;
  if(trOk(W)&&day(W[0].t)<=a&&day(W[W.length-1].t)>=addD(e,-1)){const f=trendW(W);dw=f(ms(addD(e,1)+'T07:00'))-f(ms(a+'T07:00'))}
@@ -509,7 +517,7 @@ function wkSt(e){const a=addD(e,-6),ds=Array.from({length:7},(_,i)=>addD(a,i)),o
 function wkChart(w){const W=320,H=112,q=w.ds.map(d=>D.sum[d]),mx=Math.max(1,...q.map(d=>d?Math.max(d.k,d.g||0):0))*1.08,y=v=>H-v/mx*H,sw=W/7,top=Math.max(...q.map(d=>d?d.k:0));
  return`<svg viewBox="0 -12 ${W} ${H+28}" width="100%" style="margin-top:10px" role="img" aria-label="Calorias de cada dia da semana"><line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="var(--bd)"/>${w.ds.map((d,i)=>{const s=q[i],x=i*sw+sw/2,b=11,l=new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');let o='';
   if(s&&s.k>0){const inc=s.k<minK()||!s.g,c=inc?'none':s.k<=s.mk?'#2dff8a':s.k<=s.g?'#ffc94d':'#ff5a6a',t=Math.min(H-1,y(s.k)),r=Math.min(4,H-t);o=`<path d="M${x-b} ${H}V${t+r}q0 ${-r} ${r} ${-r}h${2*b-2*r}q${r} 0 ${r} ${r}V${H}z" fill="${c}" ${inc?'stroke="#8a958f" stroke-dasharray="3"':''}/>`;if(s.mk&&!inc)o+=`<line x1="${x-17}" x2="${x+17}" y1="${y(s.mk)}" y2="${y(s.mk)}" stroke="var(--c)" stroke-width="5"/><line x1="${x-17}" x2="${x+17}" y1="${y(s.mk)}" y2="${y(s.mk)}" stroke="var(--t)" stroke-width="2"/>`;if(s.k===top)o+=`<text x="${x}" y="${t-4}" text-anchor="middle" font-size="10" fill="var(--t)">${nf(s.k)}</text>`}
-  return`<g onclick="D.vd='${d}';render();scrollTo(0,0)" style="cursor:pointer"><rect x="${i*sw}" y="-12" width="${sw}" height="${H+28}" fill="transparent"/>${o}<text x="${x}" y="${H+13}" text-anchor="middle" font-size="11" fill="var(--m)">${l}</text></g>`}).join('')}</svg>
+  return`<g onclick="D.vd='${d}';render();top0()" style="cursor:pointer"><rect x="${i*sw}" y="-12" width="${sw}" height="${H+28}" fill="transparent"/>${o}<text x="${x}" y="${H+13}" text-anchor="middle" font-size="11" fill="var(--m)">${l}</text></g>`}).join('')}</svg>
  <div class="mut" style="font-size:12px"><span style="color:#2dff8a">■</span> dentro da meta · <span style="color:#ffc94d">■</span> passou da meta, mas abaixo do gasto · <span style="color:#ff5a6a">■</span> acima do gasto · traço branco = meta do dia. Toque num dia para abrir.</div>`}
 function wkTips(w){const T=[],G=[],df=w.g-w.k,g=w.gl;
  if(g&&g.ep>=2)T.push(`Foram ${g.ep} hipoglicemias na semana. Converse com seu médico sobre isso.`);
@@ -524,7 +532,7 @@ function wkTips(w){const T=[],G=[],df=w.g-w.k,g=w.gl;
  if(w.n===7)G.push('Registrou os 7 dias.');if(w.n>=5&&w.pD>=.7*w.n)G.push(`Bateu a proteína em ${w.pD} de ${w.n} dias.`);if(w.tn>=3)G.push(`Treinou ${w.tn} vezes.`);
  return[G.slice(0,2),T.slice(0,2)]}
 function wkHtml(e){const w=wkSt(e),q=wkSt(addD(e,-7)),df=w.g-w.k,[G,T]=wkTips(w),last=e>=wkEnd(),old=Object.keys(D.sum).some(k=>k<w.a),it=(a,b)=>`<div class="it"><span>${a}</span><b style="text-align:right">${b}</b></div>`,g=w.gl;
- return`<div class="card"><button class="s" style="margin:0 0 10px" onclick="vw=null;render();scrollTo(0,0)">← Voltar aos dias</button><div class="row" style="align-items:center"><button class="s sm" style="flex:0 0 44px;${old?'':'visibility:hidden'}" aria-label="Semana anterior" onclick="vw=addD(vw,-7);render()">‹</button><h2 style="margin:0;text-align:center">📬 Semana ${dm(w.a)} a ${dm(w.e)}</h2><button class="s sm" style="flex:0 0 44px;${last?'visibility:hidden':''}" aria-label="Próxima semana" onclick="vw=addD(vw,7);render()">›</button></div>
+ return`<div class="card"><button class="s" style="margin:0 0 10px" onclick="vw=null;render();top0()">← Voltar aos dias</button><div class="row" style="align-items:center"><button class="s sm" style="flex:0 0 44px;${old?'':'visibility:hidden'}" aria-label="Semana anterior" onclick="vw=addD(vw,-7);render()">‹</button><h2 style="margin:0;text-align:center">📬 Semana ${dm(w.a)} a ${dm(w.e)}</h2><button class="s sm" style="flex:0 0 44px;${last?'visibility:hidden':''}" aria-label="Próxima semana" onclick="vw=addD(vw,7);render()">›</button></div>
  ${w.n?`<div class="big" style="margin-top:12px">${df>=0?'Déficit':'Superávit'} de ${nf(Math.abs(df))} kcal/dia</div><div class="mut">${w.n} de 7 dias com registro completo${w.n<7?' (só eles entram na média)':''}${q.n>=3?` · semana anterior: ${q.g-q.k>=0?'déficit':'superávit'} de ${nf(Math.abs(q.g-q.k))}`:''}</div>${wkChart(w)}`:'<div class="mut" style="margin-top:10px">Nenhum dia com registro completo nesta semana.</div>'}</div>
  ${G.length||T.length?`<div class="card">${G.length?`<h2>👏 Foi bem</h2>${G.map(x=>`<div style="font-size:14px;margin:4px 0">✓ ${x}</div>`).join('')}`:''}${T.length?`<h2 style="margin-top:${G.length?14:0}px">🎯 Para a próxima semana</h2>${T.map(x=>`<div style="font-size:14px;margin:4px 0">→ ${x}</div>`).join('')}`:''}</div>`:''}
  <div class="card"><h2>Números da semana</h2>${w.n?it('Comeu / gastou (média)',nf(w.k)+' / '+nf(w.g)+' kcal')+it('Dias dentro da meta',w.inL+' de '+w.n)+it('Proteína por dia',Math.round(w.p)+' de '+w.pg+' g')+it('Carboidratos por dia',Math.round(w.c)+' g')+it('Fibras por dia',Math.round(w.b)+' de '+Math.round(w.k*.014)+' g'):''}${it('Treinos',w.tn?w.tn+' · '+Math.floor(w.tm/60)+'h'+pad(Math.round(w.tm%60))+' · '+nf(w.tk)+' kcal':w.e<keepDay()?'sem detalhe (mais de 30 dias)':'nenhum')}${w.dw!==null?it('Peso (tendência)',kgS(w.dw)+' kg'):w.wi.length>1?it('Peso na balança',kgS(w.wi[w.wi.length-1].w-w.wi[0].w)+' kg'):it('Peso','pese-se 2 a 3 vezes por semana')}
@@ -758,14 +766,14 @@ esp(){const A=[...D.ex].sort(byT).reverse(),L=A.slice(0,8),la=A[0],ai=la?actOf(l
 dias(){updSum();save();
  if(D.vd){const k=D.vd,gl=glAll().filter(g=>day(g.t)===k).sort((a,b)=>a.t<b.t?-1:1),sm=D.sum[k];
   const sd=sm&&sm.g?sm.g-sm.k:null;
-  return`<div class="card"><button class="s" style="margin:0 0 10px" onclick="D.vd=null;render();scrollTo(0,0)">← Voltar</button><h2>📅 ${dLab(k)}</h2>${sm?`<div class="it"><span>Comeu</span><b>${nf(sm.k)} kcal</b></div>${sm.g?`<div class="it"><span>Gastou${sm.x?' (treino: '+nf(sm.x)+')':''}</span><b>${nf(sm.g)} kcal</b></div><div class="it"><span>${sd>=0?'Déficit':'Acima do gasto'}</span><b style="color:${sd>=0?'#2dff8a':'#ff5a6a'}">${nf(Math.abs(sd))} kcal</b></div><div class="it"><span>Meta de calorias</span><b>${nf(sm.mk||0)} kcal ${sm.k<=sm.mk?'✅':'❌'}</b></div>`:''}<div class="it"><span>Carboidratos</span><b>${sm.c}${sm.mc?' / '+sm.mc:''} g</b></div><div class="it"><span>Proteína · gordura · fibras</span><b>${sm.p||0} · ${sm.f||0} · ${sm.b||0} g</b></div>`:'<div class="mut">Sem comida registrada neste dia.</div>'}</div>
+  return`<div class="card"><button class="s" style="margin:0 0 10px" onclick="D.vd=null;render();top0()">← Voltar</button><h2>📅 ${dLab(k)}</h2>${sm?`<div class="it"><span>Comeu</span><b>${nf(sm.k)} kcal</b></div>${sm.g?`<div class="it"><span>Gastou${sm.x?' (treino: '+nf(sm.x)+')':''}</span><b>${nf(sm.g)} kcal</b></div><div class="it"><span>${sd>=0?'Déficit':'Acima do gasto'}</span><b style="color:${sd>=0?'#2dff8a':'#ff5a6a'}">${nf(Math.abs(sd))} kcal</b></div><div class="it"><span>Meta de calorias</span><b>${nf(sm.mk||0)} kcal ${sm.k<=sm.mk?'✅':'❌'}</b></div>`:''}<div class="it"><span>Carboidratos</span><b>${sm.c}${sm.mc?' / '+sm.mc:''} g</b></div><div class="it"><span>Proteína · gordura · fibras</span><b>${sm.p||0} · ${sm.f||0} · ${sm.b||0} g</b></div>`:'<div class="mut">Sem comida registrada neste dia.</div>'}</div>
   ${D.p.nd?'':`<div class="card"><h2>Glicemia</h2>${chart(gl.map(g=>({t:g.t,v:+g.v||0,u:+g.u||0})))}</div>`}
   <div class="card"><h2>Linha do tempo</h2>${k<keepDay()?'<div class="mut">Os detalhes ficam guardados por 30 dias. Deste dia ficou só o resumo acima.</div>':tlHtml(k)}</div>`}
  if(vw)return wkHtml(vw);
  const td=day(nowL()),keys=new Set([...Object.keys(D.sum),...[...(D.p.nd?[]:D.gl),...D.meals,...D.ex].map(x=>day(x.t))]),L=[...keys].sort().reverse(),cut=keepDay();
  const w=L.filter(k=>k<td&&k>=addD(td,-7)&&D.sum[k]&&D.sum[k].g&&D.sum[k].k>=minK()).map(k=>D.sum[k].g-D.sum[k].k),sw=w.reduce((a,b)=>a+b,0);
  const row=k=>{const d=D.sum[k],b=d&&d.g?d.g-d.k:null,x=d?0:exDay(k),tg=(c,t)=>`<span class="tag" style="background:${c};white-space:nowrap">${t}</span>`;
-  return`<div class="it dl" onclick="D.vd='${k}';render();scrollTo(0,0)"><span><b>${dLab(k)}</b><div class="mut">${d?nf(d.k)+(d.g?' de '+nf(d.g):'')+' kcal · '+d.c+' g carb':(x?'treino: '+nf(x)+' kcal':'só glicemia/insulina')}</div></span><span style="flex:0 0 auto">${!d?'':k===td?tg('var(--b)','em andamento'):d.k<minK()?tg('#8a958f','incompleto'):b===null?tg('#8a958f','sem perfil'):b>=0?tg('#2dff8a','−'+nf(b)):tg('#ff5a6a','+'+nf(-b))} <b style="color:var(--m)">›</b></span></div>`};
+  return`<div class="it dl" onclick="D.vd='${k}';render();top0()"><span><b>${dLab(k)}</b><div class="mut">${d?nf(d.k)+(d.g?' de '+nf(d.g):'')+' kcal · '+d.c+' g carb':(x?'treino: '+nf(x)+' kcal':'só glicemia/insulina')}</div></span><span style="flex:0 0 auto">${!d?'':k===td?tg('var(--b)','em andamento'):d.k<minK()?tg('#8a958f','incompleto'):b===null?tg('#8a958f','sem perfil'):b>=0?tg('#2dff8a','−'+nf(b)):tg('#ff5a6a','+'+nf(-b))} <b style="color:var(--m)">›</b></span></div>`};
  let h=`<div class="card dl" onclick="openWk(wkEnd())"><div class="row" style="align-items:center"><span><b>📬 Relatório da semana</b><div class="mut">${dm(addD(wkEnd(),-6))} a ${dm(wkEnd())}</div></span><b style="flex:0 0 auto;color:var(--m)">›</b></div></div>`+wtHtml()+`<div class="card"><h2>📅 Resumo dos dias</h2>`;
  if(w.length)h+=`<div class="big" style="color:${sw>=0?'#2dff8a':'#ff5a6a'}">${sw>=0?'Déficit':'Superávit'} de ${nf(Math.abs(sw))} kcal</div><div class="mut">nos últimos 7 dias (${w.length} com registro completo, sem contar hoje) ≈ ${kgS(-sw/7700,2)} kg</div>`;
  const A=L.filter(k=>k>=cut),B=L.filter(k=>k<cut);
@@ -817,7 +825,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <button style="background:linear-gradient(135deg,#5aa9ff,var(--g))" onclick="shareIcs()">📅 Enviar lembretes ao Calendário</button><div class="mut" id="shs" style="margin-top:6px"></div>
  <a href="${icsUrl()}" onclick="this.href=icsUrl(true)" download="nutridia-lembretes.ics" class="mut" style="display:block;margin-top:6px">Se o botão acima não abrir o Calendário, toque aqui (tente no Safari, fora do app).</a>
  <div class="mut" style="margin-top:6px">Edite aqui e toque no botão. Na tela que abrir, escolha <b>Salvar em Arquivos</b>, depois abra o arquivo no app <b>Arquivos</b> e toque em <b>Adicionar Tudo</b> (ou envie o arquivo para si mesmo por Mensagens/E-mail e toque nele). Cada lembrete tem identidade fixa: ao enviar de novo, o Calendário <b>atualiza</b> o texto/horário em vez de duplicar. Lembrete apagado aqui precisa ser apagado também no Calendário.</div></details></div>`}
- ${bkCard()}<div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 69. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>`}};
+ ${bkCard()}<div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 70. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>`}};
 const IC={hoje:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',gli:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',ref:'<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>',esp:'<circle cx="14" cy="4" r="2"/><path d="M5 22l4-7 3 2v5M9 15l3-5 4 2 3-2M12 10L9 8 6 10"/>',dias:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 const ico=k=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 function hueOf(r){const L=[[0,145],[.6,145],[.8,55],[.92,32],[1,5],[9,5]];for(let i=1;i<L.length;i++)if(r<=L[i][0]){const a=L[i-1],b=L[i],k=(r-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k}return 5}
@@ -828,7 +836,7 @@ function applyTheme(){let r=0;try{const c=calc();if(c){const t=tot(day(nowL())).
 function render(){if(D.p.nd&&tab==='gli')tab='hoje';document.body.classList.toggle('nd',!!D.p.nd);applyTheme();$('#v').innerHTML=views[tab]();
  $('#nav').innerHTML=[['hoje','Hoje'],['gli','Glicemia'],['ref','Comida'],['esp','Esporte'],['dias','Dias'],['per','Perfil']].filter(t=>!(D.p.nd&&t[0]==='gli')).map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${ico(t[0])}${t[1]}</button>`).join('');
  if(tab==='hoje')bTick();if(tab==='ref'){showIts()}if(tab==='esp')initWheel()}
-function go(t){D.vd=null;vw=null;tab=t;render();scrollTo(0,0)}
+function go(t){D.vd=null;vw=null;tab=t;render();top0()}
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function addG(){const v=+$('#gv').value,u=+$('#gu').value;if(!v&&!u)return alert2('Informe glicemia ou insulina');
  D.gl.push({id:id(),t:$('#gt').value||nowL(),v:v||'',u:u||'',ty:$('#gty').value,c:$('#gc').value,n:$('#gn').value});if(v){bo.c=col(v);bEv('medir')}if(u)bEv('insulina');if(v>180)bEv('agua');save();
@@ -836,7 +844,7 @@ function addG(){const v=+$('#gv').value,u=+$('#gu').value;if(!v&&!u)return alert
  else if(v>250)m='⚠️ Glicemia alta: confira cetonas se houver sintomas e siga a orientação do seu médico.';
  
  render();if(m)alert2(m)}
-function alert2(m){const d=document.createElement('div');d.className='warn';d.style.cssText='position:fixed;top:60px;left:12px;right:12px;z-index:9;box-shadow:0 4px 14px #0004';d.innerHTML=m+'<button class="sm" style="margin-top:6px" onclick="this.parentNode.remove()">OK</button>';document.body.appendChild(d)}
+function alert2(m){const d=document.createElement('div');d.className='warn';d.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;z-index:9;box-shadow:0 4px 14px #0004';d.innerHTML=m+'<button class="sm" style="margin-top:6px" onclick="this.parentNode.remove()">OK</button>';document.body.appendChild(d)}
 
 function dupMeal(i){const m=D.meals.find(x=>x.id===i);if(!m)return;const t=nowL(),c=JSON.parse(JSON.stringify(m));c.id=id();c.t=t;c.type=mealName(t.slice(11,13));delete c.photo;D.meals.push(c);bEat();updSum();save();render();edt('meals',c.id)}
 let ED=null;
@@ -857,7 +865,7 @@ function edt(k,i){const x=D[k].find(o=>rid(k,o)===i);if(!x)return;ED={k,x};const
   if(!nd)h+=`<button class="s" onclick="document.getElementById('e_gl').classList.toggle('hide')">🩸 ${has?'Glicemia desta refeição':'+ Adicionar glicemia'}</button><div id="e_gl" class="${has?'':'hide'}"><div class="opt"><label>Antes da refeição</label><div class="row">${F('e_av','mg/dL',A.v,'number')}${F('e_au','Insulina (U)',A.u,'number')}</div>${F('e_at','Hora',A.t||x.t,'datetime-local')}
    <label>Depois da refeição</label><div class="row">${F('e_dv','mg/dL',B.v,'number')}${F('e_du','Insulina (U)',B.u,'number')}</div>${F('e_dt','Hora',B.t||addMin(x.t,120),'datetime-local')}</div></div>`;
   h+=`<button class="s" onclick="document.getElementById('e_tm').classList.toggle('hide')">🕒 Mudar horário e nome</button><div id="e_tm" class="hide"><div class="opt">${F('e_t','Data e hora',x.t,'datetime-local')}${F('e_type','Nome da refeição',x.type)}</div></div>`}
- const o=document.createElement('div');o.id='edo';o.style.cssText='position:fixed;inset:0;background:#000d;z-index:50;overflow:auto;padding:12px';
+ const o=document.createElement('div');o.id='edo';o.style.cssText='position:absolute;inset:0;background:#000d;z-index:50;overflow:auto;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))';
  o.innerHTML=`<div class="card" style="max-width:560px;margin:auto">${h}<button onclick="edSave()">Salvar alterações</button><button class="s" onclick="edClose()">Cancelar</button><button class="s" style="color:var(--r)" onclick="edDel()">🗑 Excluir este registro</button></div>`;document.body.appendChild(o);edTot()}
 function edClose(){const o=document.getElementById('edo');if(o)o.remove();ED=null}
 function edDel(){if(!ED||!confirm('Excluir este registro?'))return;const{k,x}=ED;del(k,rid(k,x));edClose()}
@@ -932,7 +940,7 @@ function saveP(){const g=i=>$('#'+i).value;let hh=+g('ph2');if(hh>0&&hh<3)hh=Mat
  if(!(+g('pw')>=30&&+g('pw')<=400))return alert2('Peso inválido (kg).');if(!(+g('pa')>=10&&+g('pa')<=100))return alert2('Idade inválida.');
  $('#ph2').value=hh;const w0=D.p.w,nw=+g('pw');
  if(nw!==w0||!D.wt.some(x=>x.w)){const td=day(nowL()),q=D.wt.filter(x=>x.w&&day(x.t)===td).sort(byT).pop();if(q)q.w=nw;else D.wt.push({id:id(),t:nowL(),w:nw})}
- D.p={nd:D.p.nd,rs:D.p.rs,bf:+(document.getElementById('pbf')||{}).value||undefined,palAdj:D.p.palAdj,hb:+(document.getElementById('phb')||{}).value||0,auto:$('#pauto').checked,mode:g('pmode'),addEx:g('pmode')==='reg',s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:g('pd')===''?500:Math.max(0,+g('pd')),act:g('pmode')==='reg'?+g('pactR'):+g('pactM'),cp:+g('pcp')||40};updSum();applyCalib();updSum();save();render();scrollTo(0,0);alert2('✅ Perfil salvo e metas recalculadas.')}
+ D.p={nd:D.p.nd,rs:D.p.rs,bf:+(document.getElementById('pbf')||{}).value||undefined,palAdj:D.p.palAdj,hb:+(document.getElementById('phb')||{}).value||0,auto:$('#pauto').checked,mode:g('pmode'),addEx:g('pmode')==='reg',s:g('ps'),a:+g('pa'),w:+g('pw'),h:+g('ph2'),m:+g('pm'),def:g('pd')===''?500:Math.max(0,+g('pd')),act:g('pmode')==='reg'?+g('pactR'):+g('pactM'),cp:+g('pcp')||40};updSum();applyCalib();updSum();save();render();top0();alert2('✅ Perfil salvo e metas recalculadas.')}
 async function forceUpdate(){try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.href=location.pathname+'?u='+Date.now()}
 let timers=[];
 async function saveR(){D.rem.on=true;save();let m='Salvo.';try{if('Notification' in window){const r=await Notification.requestPermission();m+=r==='granted'?' Avisos permitidos ✓':' Avisos bloqueados (ative em Ajustes > Notificações).'}else m+=' Instale na Tela de Início para permitir avisos.'}catch(e){m+=' Avisos indisponíveis aqui.'}
