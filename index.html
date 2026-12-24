@@ -198,7 +198,7 @@ function overHtml(t,lim){const c=calc();if(!c||t.k<=lim)return'';const E=t.k-lim
  SUG.map(a=>{const m=E/burnOf(a[1],w,1);return`<div class="it"><span><b>${a[0]}</b><br><span class="mut">${a[2]}</span></span><b>~${Math.round(m)} min</b></div>`}).join('')+gymHtml(E,w)+
  `<div class="warn">Valores do Compêndio de Atividades Físicas 2011 (MET), calculados com seu peso de ${w} kg. Na musculação o gasto é difícil de medir: o descanso entre as séries conta, e o gasto extra depois do treino (EPOC) é pequeno e incerto, então <b>não o contei</b>. É uma média: o gasto real varia de pessoa para pessoa. Não compense excessos com exercício exagerado.${D.p.nd?'':' <b>Meça a glicemia antes e depois do exercício</b> e tenha carboidrato rápido à mão, pois treino pode causar hipoglicemia.'}</div></details></div>`}
 function overCheck(){const c=calc();if(!c)return;const t=tot(day(nowL())),lim=c.kcal+exToday();if(t.k>lim){const E=t.k-lim;alert2('⚠️ Você passou do limite de hoje em <b>'+E+' kcal</b>. Veja na tela Hoje sugestões de atividade para compensar.');try{notify('Você passou do limite de calorias em '+E+' kcal. Veja sugestões de atividade no NutriDia.')}catch(e){}}}
-const MEDS=['colher de chá','colher de sobremesa','colher de sopa','colher grande (servir)','concha','escumadeira','xícara','copo','fatia','unidade','pedaço','porção','punhado'];
+const MEDS=['unidade','fatia','pedaço','porção','colher de chá','colher de sobremesa','colher de sopa','colher grande (servir)','concha','escumadeira','xícara','copo','punhado'];
 /* Bebidas: a medida ja traz os ml no nome, entao nao precisa da IA para saber o peso (1 ml = 1 g) */
 const BEB=['copo 200 ml','lata 250 ml','lata 269 ml','lata 350 ml','lata 355 ml','lata 473 ml','long neck 330 ml','garrafa 500 ml','garrafa 600 ml','taça 150 ml','dose 50 ml'],MLU={'copo':200,'xícara':200,'colher de sopa':15,'colher de sobremesa':10,'colher de chá':5};
 const mlOf=m=>{const x=/(\d+) ?ml\b/.exec(m||'');return x?+x[1]:0},DRK=/refri|\bcoca\b|coca.cola|pepsi|guaran|fanta|sprite|\bsuco|\bagua|cerveja|chopp|vinho|energetic|monster|red ?bull|gatorade|isotonic|\bcha\b|\bcafe\b|cappuc|^leite|achocolatad|nescau|vitamina|bebida|drink|vodka|whisk|caipirinha|limonada|kombucha|caldo de cana/,isDrk=n=>DRK.test(norm(n||''));
@@ -277,7 +277,9 @@ async function ask(text,img){const errs=[];if(D.ai.key){try{return await gem(img
  if(!errs.length)throw new Error('nokey');const x=new Error('busy');x.detail=[...new Set(errs)].join(' · ');throw x}
 const IND=/enlatad|calda|sabor|instantane|em po\b|industrializ|bebida|achocolat|molho|conserva|doce de|geleia|sorvete|biscoito|recheado/i;
 function syncMu(){const mu=$('#mu');if(!mu)return;const n=$('#fn').value.trim(),fk=findF(n),dk=isDrk(n),cur=mu.value,key=(fk||'')+(dk?'|b':''),A=fk?F[fk].map(m=>m[0]):[],no=L=>L.filter(x=>!A.includes(x));if((mu.dataset.k||'')===key)return;mu.dataset.k=key;
- const G=[optG('🥄 Medida caseira',no(MEDS)),optG('🥤 Bebida',no(BEB))];if(dk)G.reverse();mu.innerHTML=A.map(m=>`<option>${m}</option>`).join('')+G.join('');const O=[...mu.options].map(o=>o.value);mu.value=!dk&&O.includes(cur)&&!mlOf(cur)||$('#mq').value&&O.includes(cur)?cur:O[0];
+ const G=[optG('🥄 Medida caseira',no(MEDS)),optG('🥤 Bebida',no(BEB))];if(dk)G.reverse();mu.innerHTML=A.map(m=>`<option>${m}</option>`).join('')+G.join('');const O=[...mu.options].map(o=>o.value);
+ /* padrao = unidade; bebida abre no copo/lata e alimento da lista sem unidade (arroz, pizza) abre na medida dele. A escolha da pessoa sempre vale */
+ mu.value=(mu.dataset.u||$('#mq').value)&&O.includes(cur)?cur:A.find(m=>/^unidade/.test(m))||A.find(m=>m!=='colher de chá')||(dk?O[0]:'unidade');
  const fu=$('#fu');if(fu&&!$('#fg').value)fu.value=dk?'ml':'g'}
 function sug(){syncMu();const raw=$('#fn').value,q=norm(raw),box=$('#sg');if(!box)return;if(q.length<2){box.innerHTML='';return}
  const qt=q.split(' ');const seen=new Set(),out=[];
@@ -375,7 +377,7 @@ function addFood(){const st=$('#fs');const name=$('#fn').value.trim(),g=+$('#fg'
  else if(g){if(!name){st.innerHTML='<span style="color:var(--y)">Digite o nome da comida.</span>';return}p={mode:'g',name,g,ml:$('#fu').value==='ml'?1:0}}
  if(!p){st.innerHTML='<span style="color:var(--y)">Preencha pelo menos uma forma: gramas ou ml, medida caseira ou foto da tabela com a quantidade.</span>';return}
  p.pend=true;p.kcal=0;p.carb=0;mealItems.push(p);
- ['fn','fg','mq','tq'].forEach(i=>$('#'+i).value='');labPhoto='';$('#lbv').innerHTML='';
+ ['fn','fg','mq','tq'].forEach(i=>$('#'+i).value='');{const u=$('#mu');delete u.dataset.u;u.dataset.k='?';syncMu()}labPhoto='';$('#lbv').innerHTML='';
  st.innerHTML='Adicionado ✓ Adicione mais alimentos ou toque em <b>Salvar refeição</b>.';showIts()}
 const keepDay=()=>addD(day(nowL()),-30);
 function updSum(){const c=calc(),cut=keepDay(),S=new Set(D.meals.map(m=>day(m.t)));
@@ -719,7 +721,7 @@ ref(){return favCard()+`<div class="card"><h2>🍽 Adicionar alimento</h2>
  <label>Nome da comida</label><input id="fn" placeholder="ex: arroz, purê de batata, frango grelhado" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" enterkeyhint="done" oninput="sug()" onfocus="sug()"><div id="sg"></div>
  <div class="opt"><b>⚖️ Gramas ou ml</b><div class="row"><input id="fg" type="number" inputmode="decimal" placeholder="ex: 150"><select id="fu" style="max-width:110px"><option value="g">g</option><option value="ml">ml</option></select></div></div>
  <div class="or">ou</div>
- <div class="opt"><b>🥄 Medida caseira</b><div class="row"><input id="mq" type="number" step="0.5" inputmode="decimal" placeholder="qtd" style="max-width:90px"><select id="mu">${optG('🥄 Medida caseira',MEDS)+optG('🥤 Bebida',BEB)}</select></div></div>
+ <div class="opt"><b>🥄 Medida caseira</b><div class="row"><input id="mq" type="number" step="0.5" inputmode="decimal" placeholder="qtd" style="max-width:90px"><select id="mu" onchange="this.dataset.u=1">${optG('🥄 Medida caseira',MEDS)+optG('🥤 Bebida',BEB)}</select></div></div>
  <div class="or">ou</div>
  <div class="opt"><b>📋 Foto da tabela nutricional</b><div class="mut">Comida ou bebida. Na bebida, escolha ml ou o tamanho da lata.</div><input type="file" accept="image/*" onchange="pickLab(this)"><div id="lbv"></div>
   <div class="row"><div><label>Quanto comeu ou bebeu</label><input id="tq" type="number" inputmode="decimal" placeholder="qtd"></div><div><label>Em</label><select id="tu" onchange="$('#tun').style.display=this.value==='x'?'block':'none'">${tuOpts('g',1)}</select><input id="tun" placeholder="ex: quadradinhos, biscoitos, barrinhas" style="display:none;margin-top:6px"></div></div></div>
@@ -808,7 +810,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <button style="background:linear-gradient(135deg,#5aa9ff,var(--g))" onclick="shareIcs()">📅 Enviar lembretes ao Calendário</button><div class="mut" id="shs" style="margin-top:6px"></div>
  <a href="${icsUrl()}" onclick="this.href=icsUrl(true)" download="nutridia-lembretes.ics" class="mut" style="display:block;margin-top:6px">Se o botão acima não abrir o Calendário, toque aqui (tente no Safari, fora do app).</a>
  <div class="mut" style="margin-top:6px">Edite aqui e toque no botão. Na tela que abrir, escolha <b>Salvar em Arquivos</b>, depois abra o arquivo no app <b>Arquivos</b> e toque em <b>Adicionar Tudo</b> (ou envie o arquivo para si mesmo por Mensagens/E-mail e toque nele). Cada lembrete tem identidade fixa: ao enviar de novo, o Calendário <b>atualiza</b> o texto/horário em vez de duplicar. Lembrete apagado aqui precisa ser apagado também no Calendário.</div></details></div>`}
- ${bkCard()}<div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 67. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>`}};
+ ${bkCard()}<div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 68. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>`}};
 const IC={hoje:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',gli:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',ref:'<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>',esp:'<circle cx="14" cy="4" r="2"/><path d="M5 22l4-7 3 2v5M9 15l3-5 4 2 3-2M12 10L9 8 6 10"/>',dias:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 const ico=k=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 function hueOf(r){const L=[[0,145],[.6,145],[.8,55],[.92,32],[1,5],[9,5]];for(let i=1;i<L.length;i++)if(r<=L[i][0]){const a=L[i-1],b=L[i],k=(r-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k}return 5}
@@ -950,6 +952,12 @@ async function shareIcs(){const st=$('#shs');st.textContent='Preparando…';cons
   if(ch)m.kcal=m.items.reduce((a,i)=>a+i.kcal,0)});save()})();
 /* v62: Crunch Coronel e sanduiche (420 kcal), eu tinha salvo como sobremesa (230) */
 const fixTot=m=>['kcal','carb','prot','fat','fib'].forEach(k=>m[k]=m.items.reduce((a,i)=>a+(i[k]||0),0));
+/* Coca-Cola antiga: vinha da TACO (cola generica, 34 kcal e 8,7 g por 100). Passa para o rotulo (42,5 e 10,6). So mexe no que tem os numeros da TACO; zero, diet e valores digitados ficam como estao */
+(function(){D.fix=D.fix||[];if(D.fix.includes('coca68'))return;D.fix.push('coca68');const co=n=>/^coca( cola)?( normal| lata| original| tradicional)?$/.test(norm(String(n||'').replace(/\s*\(IA\)\s*$/,''))),
+ up=i=>{if(!co(i.f)||!(i.kcal>0)||i.c68)return 0;const g=+((/~(\d+) (?:g|ml)\b/.exec(i.m||'')||/^(\d+) (?:g|ml)\b/.exec(i.m||'')||[])[1]||0);if(!(Math.abs(i.carb/i.kcal-8.7/34)<.002||g&&Math.abs(i.kcal/g-.34)<.008&&Math.abs(i.carb/g-.087)<.004))return 0;Object.assign(i,{kcal:i.kcal*42.5/34,carb:i.carb*10.6/8.7,m:String(i.m||'').replace(/ · TACO: Refrigerante, tipo cola/,' · rótulo'),c68:1});return 1};
+ let n=0;D.meals.forEach(m=>{const c=m.items.reduce((a,i)=>a+up(i),0);if(c){n+=c;fixTot(m)}});(D.fav||[]).forEach(f=>(f.items||[]).forEach(up));(D.queue||[]).forEach(i=>{if(!i.pend)up(i)});
+ Object.values(D.fd||{}).forEach(f=>{if(f&&co(f.n)&&Math.abs(f.k-34)<.6&&Math.abs(f.c-8.7)<.06)Object.assign(f,{k:42.5,c:10.6,s:'rótulo'})});
+ if(n){updSum();applyCalib()}save();if(n)setTimeout(()=>alert2('✅ Corrigi '+n+' registro(s) antigo(s) de <b>Coca-Cola</b>: agora com o valor do rótulo (37 g de carboidrato por lata de 350 ml).'),900)})();
 (function(){D.fix=D.fix||[];if(D.fix.includes('kfc62'))return;D.fix.push('kfc62');D.meals.forEach(m=>{let ch=0;m.items.forEach(i=>{if(i.f==='Crunch Coronel (KFC)'&&i.kcal>0){const n=i.kcal/230;Object.assign(i,{kcal:420*n,carb:34*n,prot:14.6*n,fat:25*n,fib:1.5*n});ch=1}});if(ch)fixTot(m)});save()})();
 /* v62: alimentos que a busca antiga ligou na linha errada da TACO (ex: cafe = po de cafe) */
 (function(){D.fix=D.fix||[];if(D.fix.includes('taco62'))return;D.fix.push('taco62');
