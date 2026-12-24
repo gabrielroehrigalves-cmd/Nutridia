@@ -202,7 +202,9 @@ const MEDS=['unidade','fatia','pedaço','porção','colher de chá','colher de s
 /* Bebidas: a medida ja traz os ml no nome, entao nao precisa da IA para saber o peso (1 ml = 1 g) */
 const BEB=['copo 200 ml','lata 250 ml','lata 269 ml','lata 350 ml','lata 355 ml','lata 473 ml','long neck 330 ml','garrafa 500 ml','garrafa 600 ml','taça 150 ml','dose 50 ml'],MLU={'copo':200,'xícara':200,'colher de sopa':15,'colher de sobremesa':10,'colher de chá':5};
 const mlOf=m=>{const x=/(\d+) ?ml\b/.exec(m||'');return x?+x[1]:0},DRK=/refri|\bcoca\b|coca.cola|pepsi|guaran|fanta|sprite|\bsuco|\bagua|cerveja|chopp|vinho|energetic|monster|red ?bull|gatorade|isotonic|\bcha\b|\bcafe\b|cappuc|^leite|achocolatad|nescau|vitamina|bebida|drink|vodka|whisk|caipirinha|limonada|kombucha|caldo de cana/,isDrk=n=>DRK.test(norm(n||''));
-const optG=(l,L,v)=>`<optgroup label="${l}">${L.map(m=>`<option ${m===v?'selected':''}>${m}</option>`).join('')}</optgroup>`;
+const optG=(l,L,v)=>`<optgroup label="${l}">${L.map(m=>`<option ${m===v?'selected':''}>${esc(m)}</option>`).join('')}</optgroup>`;
+const MUX='<option value="x">✏️ Escrever outra</option>',gOf=m=>{const x=/(\d+(?:[.,]\d+)?) ?(?:g|ml)\b/.exec(m||'');return x?parseFloat(x[1].replace(',','.')):0};
+function muX(){const b=$('#mux');if(b)b.classList.toggle('hide',$('#mu').value!=='x')}
 const tuOpts=(v,x)=>`<option value="g" ${v==='g'?'selected':''}>gramas</option><option value="ml" ${v==='ml'?'selected':''}>ml (bebida)</option><option value="u" ${v==='u'?'selected':''}>unidades</option>${x?'<option value="x">✏️ Outra (escrever o nome)</option>':''}`+optG('🥤 Bebida',BEB,v)+optG('🥄 Medida caseira',MEDS.filter(m=>m!=='unidade'),v);
 const nk=n=>n.trim().toLowerCase();
 function foodList(){const o={};Object.keys(F).forEach(k=>{if(k!==OUT)o[k]=(D.use[k]||0)});Object.values(D.fd).forEach(f=>{o[f.n]=Math.max(o[f.n]||0,D.use[f.n]||1)});return Object.keys(o).sort((a,b)=>o[b]-o[a]||a.localeCompare(b))}
@@ -276,10 +278,10 @@ async function ask(text,img){const errs=[];if(D.ai.key){try{return await gem(img
  for(const s of SRV){const r=await oai(s,text,img,errs);if(r)return r}
  if(!errs.length)throw new Error('nokey');const x=new Error('busy');x.detail=[...new Set(errs)].join(' · ');throw x}
 const IND=/enlatad|calda|sabor|instantane|em po\b|industrializ|bebida|achocolat|molho|conserva|doce de|geleia|sorvete|biscoito|recheado/i;
-function syncMu(){const mu=$('#mu');if(!mu)return;const n=$('#fn').value.trim(),fk=findF(n),dk=isDrk(n),cur=mu.value,key=(fk||'')+(dk?'|b':''),A=fk?F[fk].map(m=>m[0]):[],no=L=>L.filter(x=>!A.includes(x));if((mu.dataset.k||'')===key)return;mu.dataset.k=key;
- const G=[optG('🥄 Medida caseira',no(MEDS)),optG('🥤 Bebida',no(BEB))];if(dk)G.reverse();mu.innerHTML=A.map(m=>`<option>${m}</option>`).join('')+G.join('');const O=[...mu.options].map(o=>o.value);
+function syncMu(){const mu=$('#mu');if(!mu)return;const n=$('#fn').value.trim(),fk=findF(n),dk=isDrk(n),cur=mu.value,key=(fk||'')+(dk?'|b':''),A=fk?F[fk].map(m=>m[0]):[],sv=D.fd[nk(n)],MY=n&&sv&&sv.m?Object.keys(sv.m).filter(m=>+sv.m[m]>0&&!MEDS.includes(m)&&!BEB.includes(m)&&!A.includes(m)):[],no=L=>L.filter(x=>!A.includes(x)),k2=key+'|'+MY.join('|');if((mu.dataset.k||'||')===k2)return;mu.dataset.k=k2;
+ const G=[optG('🥄 Medida caseira',no(MEDS)),optG('🥤 Bebida',no(BEB))];if(dk)G.reverse();mu.innerHTML=MUX+(MY.length?optG('⭐ Suas medidas',MY):'')+A.map(m=>`<option>${esc(m)}</option>`).join('')+G.join('');const O=[...mu.options].map(o=>o.value);
  /* padrao = unidade; bebida abre no copo/lata e alimento da lista sem unidade (arroz, pizza) abre na medida dele. A escolha da pessoa sempre vale */
- mu.value=(mu.dataset.u||$('#mq').value)&&O.includes(cur)?cur:A.find(m=>/^unidade/.test(m))||A.find(m=>m!=='colher de chá')||(dk?O[0]:'unidade');
+ mu.value=(mu.dataset.u||$('#mq').value)&&O.includes(cur)?cur:A.find(m=>/^unidade/.test(m))||A.find(m=>m!=='colher de chá')||(dk?BEB[0]:'unidade');muX();
  const fu=$('#fu');if(fu&&!$('#fg').value)fu.value=dk?'ml':'g'}
 function sug(){syncMu();const raw=$('#fn').value,q=norm(raw),box=$('#sg');if(!box)return;if(q.length<2){box.innerHTML='';return}
  const qt=q.split(' ');const seen=new Set(),out=[];
@@ -360,24 +362,27 @@ async function calcItem(p){let name=p.name;
  const key=nk(name);
  if(p.mode==='m'){const fk=findF(name),fm=fk&&F[fk].find(m=>m[0]===p.mu);
   if(fm)return{f:fk,m:p.mq+' '+p.mu,q:1,kcal:fm[1]*p.mq,carb:fm[2]*p.mq,...macR(fk,fm[1]*p.mq,p.mu)};
-  const ml=mlOf(p.mu),fl=fMl(fk,ml*p.mq);if(fl)return{f:fk,m:p.mq+' '+p.mu,q:1,kcal:fl[0],carb:fl[1],...macR(fk,fl[0],fl[2])};
+  const ml=p.mg?0:mlOf(p.mu),fl=fMl(fk,ml*p.mq);if(fl)return{f:fk,m:p.mq+' '+p.mu,q:1,kcal:fl[0],carb:fl[1],...macR(fk,fl[0],fl[2])};
   let f=D.fd[key];if(ml&&!fdOk(f)){const r=await lookup(name,null);f=D.fd[key]=Object.assign(D.fd[key]||{m:{}},{n:name,k:r.k,c:r.c,p:r.p,f:r.f,fb:r.fb,s:r.src,ml:1,mx:1})}
   if(ml){const gr=p.mq*ml;return{f:f.n||name,m:p.mq+' '+p.mu,q:1,kcal:f.k*gr/100,carb:f.c*gr/100,...mac(f,gr)}}
+  /* alimento so da lista do app (ex: empadao D7): usa a medida que ja tem peso para saber o valor por 100 */
+  const fw=!fdOk(f)&&fk&&!tacoFind(fk)&&F[fk].find(m=>gOf(m[0]));if(fw){const q=100/gOf(fw[0]),z=macR(fk,fw[1]*q,fw[0]);f=D.fd[key]=Object.assign({m:{}},D.fd[key],{n:fk,k:fw[1]*q,c:fw[2]*q,p:z.prot,f:z.fat,fb:z.fib,mx:1,ml:mlOf(fw[0])?1:0})}
+  if(p.mg){if(!fdOk(f)){const r=await lookup(name,null);f=D.fd[key]=Object.assign({m:{}},D.fd[key],{n:name,k:r.k,c:r.c,p:r.p,f:r.f,fb:r.fb,s:r.src})}f.m=f.m||{};f.m[p.mu]=p.mg}
   if(!(fdOk(f)&&f.m&&f.m[p.mu])){const r=await lookup(name,p.mu);f=D.fd[key]=D.fd[key]||{n:name,m:{}};f.n=f.n||name;if(!fdOk(f))f.k=r.k;f.c=f.c!=null&&f.c!==''?f.c:r.c;if(f.p==null){f.p=r.p;f.f=r.f;f.fb=r.fb}f.m=f.m||{};f.m[p.mu]=r.g||f.m[p.mu]||0}
-  if(!f.m[p.mu])throw new Error('A IA não soube o peso dessa medida. Remova e use gramas.');try{await ensureMac(f,f.n||name)}catch(e){}
-  const gr=p.mq*f.m[p.mu];return{f:f.n||name,m:p.mq+' '+p.mu+' (~'+Math.round(gr)+' g)',q:1,kcal:f.k*gr/100,carb:f.c*gr/100,...mac(f,gr)}}
+  if(!f.m[p.mu])throw new Error('A IA não soube o peso dessa medida. Escreva o peso abaixo e toque em Salvar refeição.');try{await ensureMac(f,f.n||name)}catch(e){}
+  const gr=p.mq*f.m[p.mu];return{f:f.n||name,m:p.mq+' '+p.mu+' (~'+Math.round(gr)+(f.ml||isDrk(name)?' ml)':' g)'),q:1,kcal:f.k*gr/100,carb:f.c*gr/100,...mac(f,gr)}}
  const U=p.ml?'ml':'g',fl=p.ml&&fMl(findF(name),p.g);if(fl)return{f:findF(name),m:Math.round(p.g)+' ml',q:1,kcal:fl[0],carb:fl[1],...macR(findF(name),fl[0],fl[2])};
  let f=D.fd[key];if(!fdOk(f)){const r=await lookup(name,null);f=D.fd[key]=Object.assign(D.fd[key]||{m:{}},{n:name,k:r.k,c:r.c,p:r.p,f:r.f,fb:r.fb,s:r.src})}
  try{await ensureMac(f,f.n||name)}catch(e){}
  return{f:f.n||name,m:Math.round(p.g)+' '+U+(f.s?' · '+f.s:''),q:1,kcal:f.k*p.g/100,carb:f.c*p.g/100,...mac(f,p.g)}}
-function addFood(){const st=$('#fs');const name=$('#fn').value.trim(),g=+$('#fg').value,mq=+$('#mq').value,mu=$('#mu').value,tq=+$('#tq').value,tu=$('#tu').value,tn=($('#tun')&&$('#tun').value.trim())||'';
+function addFood(){const st=$('#fs');const name=$('#fn').value.trim(),g=+$('#fg').value,mq=+$('#mq').value,mx=$('#mu').value==='x',mt=$('#mun').value.trim().replace(/\s+/g,' '),mu=mx?([...MEDS,...BEB].find(m=>norm(m)===norm(mt))||mt):$('#mu').value,mg=mx?Math.max(0,+$('#mug').value||gOf(mt)):0,tq=+$('#tq').value,tu=$('#tu').value,tn=($('#tun')&&$('#tun').value.trim())||'';
  let p=null;
  if(labPhoto&&tq){if(tu==='x'&&!tn){st.innerHTML='<span style="color:var(--y)">Escreva o nome da medida (ex: quadradinhos).</span>';return}p={mode:'t',name,photo:labPhoto,tq,tu,tn}}
- else if(mq){if(!name){st.innerHTML='<span style="color:var(--y)">Digite o nome da comida.</span>';return}p={mode:'m',name,mq,mu}}
+ else if(mq||mx&&mt&&!g){const e=!name?'Digite o nome da comida.':!mu?'Escreva o nome da medida (ex: pires).':!mq?'Escreva a quantidade antes da medida (ex: 1).':'';if(e){st.innerHTML='<span style="color:var(--y)">'+e+'</span>';return}p={mode:'m',name,mq,mu,...(mg?{mg}:{})}}
  else if(g){if(!name){st.innerHTML='<span style="color:var(--y)">Digite o nome da comida.</span>';return}p={mode:'g',name,g,ml:$('#fu').value==='ml'?1:0}}
  if(!p){st.innerHTML='<span style="color:var(--y)">Preencha pelo menos uma forma: gramas ou ml, medida caseira ou foto da tabela com a quantidade.</span>';return}
  p.pend=true;p.kcal=0;p.carb=0;mealItems.push(p);
- ['fn','fg','mq','tq'].forEach(i=>$('#'+i).value='');{const u=$('#mu');delete u.dataset.u;u.dataset.k='?';syncMu()}labPhoto='';$('#lbv').innerHTML='';
+ ['fn','fg','mq','tq','mun','mug'].forEach(i=>$('#'+i).value='');{const u=$('#mu');delete u.dataset.u;u.dataset.k='?';syncMu()}labPhoto='';$('#lbv').innerHTML='';
  st.innerHTML='Adicionado ✓ Adicione mais alimentos ou toque em <b>Salvar refeição</b>.';showIts()}
 const keepDay=()=>addD(day(nowL()),-30);
 function updSum(){const c=calc(),cut=keepDay(),S=new Set(D.meals.map(m=>day(m.t)));
@@ -385,7 +390,8 @@ function updSum(){const c=calc(),cut=keepDay(),S=new Set(D.meals.map(m=>day(m.t)
  S.forEach(d=>{const t=tot(d),o=D.sum[d]||{},x=exDay(d),mk=c?c.kcal+(pmode()==='reg'?x:0):o.mk;D.sum[d]={k:t.k,c:t.c,p:t.p,f:t.f,b:t.b,x,g:c?gBase(d)+x:o.g,mk,mc:c?goals(mk).carb:o.mc}})}
 /* Apaga dias INTEIROS com mais de 30 dias (o resumo do dia fica guardado) */
 function purge(){updSum();const cut=keepDay(),ok=x=>day(x.t)>=cut;D.meals=D.meals.filter(ok);D.meals.forEach(m=>delete m.photo);D.ex=D.ex.filter(ok);D.gl=D.gl.filter(ok)}
-let noRoom=false;const save=()=>{try{localStorage.setItem(K,JSON.stringify(D));return true}catch(e){if(!noRoom){noRoom=true;alert2('⚠️ <b>Sem espaço para salvar.</b> Apague fotos de progresso antigas na aba Dias (✕).')}return false}};
+/* trocando = restaurando uma copia: nada pode gravar os dados antigos por cima ate a pagina recarregar */
+let noRoom=false,trocando=false;const save=()=>{if(trocando)return true;try{localStorage.setItem(K,JSON.stringify(D));return true}catch(e){if(!noRoom){noRoom=true;alert2('⚠️ <b>Sem espaço para salvar.</b> Apague fotos de progresso antigas na aba Dias (✕).')}return false}};
 
 const nowL=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 const day=s=>{const d=s.slice(0,10);if(+s.slice(11,13)>=(D.p&&D.p.rs!=null?D.p.rs:6))return d;const t=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)-1);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())},tm=s=>s.slice(11,16);
@@ -542,7 +548,7 @@ function bkPick(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.
   if(!confirm('Restaurar a cópia de '+fmtD(String(o.at||'0000-00-00T00:00'))+'?\n\nCópia: '+c(d)+'.\nNo app agora: '+c(D)+'.\n\nO que está no app agora será trocado pela cópia.'))return;
   d.ai=D.ai;const was=localStorage.getItem(K);bkSwap(JSON.stringify(d),was)};r.readAsText(f)}
 function bkSwap(nw,was){try{localStorage.removeItem(K+'_antes');localStorage.setItem(K,nw)}catch(e){try{localStorage.setItem(K,was)}catch(_){}return alert2('⚠️ Não coube na memória do app. Nada foi mudado.')}
- try{localStorage.setItem(K+'_antes',was)}catch(e){}location.reload()}
+ trocando=true;try{localStorage.setItem(K+'_antes',was)}catch(e){}location.reload()}
 function bkUndo(){const a=localStorage.getItem(K+'_antes');if(!a||!confirm('Voltar para como estava antes da restauração?'))return;bkSwap(a,localStorage.getItem(K))}
 function bkCard(){const n=bkAge();return`<div class="card"><h2>💾 Cópia de segurança</h2><div class="mut">Seus dados ficam só neste iPhone. ${n===null?'<b style="color:var(--y)">Você ainda não fez nenhuma cópia.</b>':'Última cópia: <b>'+(n===0?'hoje':n===1?'ontem':'há '+n+' dias')+'</b>.'}</div><button onclick="bkSave()">Fazer cópia agora</button>
  <div class="mut" style="margin-top:8px">Na tela que abrir, toque em <b>Salvar em Arquivos</b> e escolha o <b>iCloud Drive</b>. As chaves de IA não vão na cópia. Ela tem seus dados de saúde: guarde em lugar só seu.</div>
@@ -721,7 +727,8 @@ ref(){return favCard()+`<div class="card"><h2>🍽 Adicionar alimento</h2>
  <label>Nome da comida</label><input id="fn" placeholder="ex: arroz, purê de batata, frango grelhado" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" enterkeyhint="done" oninput="sug()" onfocus="sug()"><div id="sg"></div>
  <div class="opt"><b>⚖️ Gramas ou ml</b><div class="row"><input id="fg" type="number" inputmode="decimal" placeholder="ex: 150"><select id="fu" style="max-width:110px"><option value="g">g</option><option value="ml">ml</option></select></div></div>
  <div class="or">ou</div>
- <div class="opt"><b>🥄 Medida caseira</b><div class="row"><input id="mq" type="number" step="0.5" inputmode="decimal" placeholder="qtd" style="max-width:90px"><select id="mu" onchange="this.dataset.u=1">${optG('🥄 Medida caseira',MEDS)+optG('🥤 Bebida',BEB)}</select></div></div>
+ <div class="opt"><b>🥄 Medida caseira</b><div class="row"><input id="mq" type="number" step="0.5" inputmode="decimal" placeholder="qtd" style="max-width:90px"><select id="mu" onchange="this.dataset.u=1;muX()">${MUX+optG('🥄 Medida caseira',MEDS,'unidade')+optG('🥤 Bebida',BEB)}</select></div>
+  <div id="mux" class="hide" style="margin-top:8px"><input id="mun" placeholder="nome da medida (ex: pires, espetinho)" autocapitalize="none" maxlength="40"><div class="row" style="margin-top:8px"><input id="mug" type="number" inputmode="decimal" placeholder="peso de 1, em g ou ml (opcional)"></div><div class="mut" style="margin-top:4px">Sem o peso, a IA estima. O app guarda a medida para a próxima vez.</div></div></div>
  <div class="or">ou</div>
  <div class="opt"><b>📋 Foto da tabela nutricional</b><div class="mut">Comida ou bebida. Na bebida, escolha ml ou o tamanho da lata.</div><input type="file" accept="image/*" onchange="pickLab(this)"><div id="lbv"></div>
   <div class="row"><div><label>Quanto comeu ou bebeu</label><input id="tq" type="number" inputmode="decimal" placeholder="qtd"></div><div><label>Em</label><select id="tu" onchange="$('#tun').style.display=this.value==='x'?'block':'none'">${tuOpts('g',1)}</select><input id="tun" placeholder="ex: quadradinhos, biscoitos, barrinhas" style="display:none;margin-top:6px"></div></div></div>
@@ -810,7 +817,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <button style="background:linear-gradient(135deg,#5aa9ff,var(--g))" onclick="shareIcs()">📅 Enviar lembretes ao Calendário</button><div class="mut" id="shs" style="margin-top:6px"></div>
  <a href="${icsUrl()}" onclick="this.href=icsUrl(true)" download="nutridia-lembretes.ics" class="mut" style="display:block;margin-top:6px">Se o botão acima não abrir o Calendário, toque aqui (tente no Safari, fora do app).</a>
  <div class="mut" style="margin-top:6px">Edite aqui e toque no botão. Na tela que abrir, escolha <b>Salvar em Arquivos</b>, depois abra o arquivo no app <b>Arquivos</b> e toque em <b>Adicionar Tudo</b> (ou envie o arquivo para si mesmo por Mensagens/E-mail e toque nele). Cada lembrete tem identidade fixa: ao enviar de novo, o Calendário <b>atualiza</b> o texto/horário em vez de duplicar. Lembrete apagado aqui precisa ser apagado também no Calendário.</div></details></div>`}
- ${bkCard()}<div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 68. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>`}};
+ ${bkCard()}<div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 69. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>`}};
 const IC={hoje:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',gli:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',ref:'<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>',esp:'<circle cx="14" cy="4" r="2"/><path d="M5 22l4-7 3 2v5M9 15l3-5 4 2 3-2M12 10L9 8 6 10"/>',dias:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 const ico=k=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 function hueOf(r){const L=[[0,145],[.6,145],[.8,55],[.92,32],[1,5],[9,5]];for(let i=1;i<L.length;i++)if(r<=L[i][0]){const a=L[i-1],b=L[i],k=(r-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k}return 5}
@@ -879,7 +886,7 @@ async function aiPhoto(){const st=$('#ais');if(!mealPhoto){st.textContent='Tire 
  const m=arr.length?'Pronto: '+arr.length+' item(ns) adicionados'+(conf?', '+conf+' com valores da tabela TACO':'')+'. Confira o peso e remova com ✕ o que estiver errado.':'A IA não reconheceu comida nessa foto. Tente outra, de cima e com luz.';
  const el=$('#ais');if(el)el.textContent=m;else alert2(m);showIts()}
 function showIts(){D.queue=mealItems;save();const box=$('#its');if(!box)return;const pe=mealItems.some(i=>i.pend),sum=k=>mealItems.reduce((a,i)=>a+(i[k]||0),0),x=n=>`<a href="#" class="ib" aria-label="Remover" onclick="mealItems.splice(${n},1);showIts();return false">✕</a>`;
- box.innerHTML=mealItems.map((i,n)=>i.pend?`<div class="it"><span>${esc(pdesc(i))}<br><span class="mut" style="${i.err?'color:var(--r)':''}">${i.err?'⚠️ '+esc(i.err):'⏳ calcula ao salvar'}</span>${i.err&&i.mode==='t'?`<span class="row" style="margin-top:6px"><input type="number" inputmode="decimal" value="${i.tq}" aria-label="Quantidade" style="max-width:80px" onchange="mealItems[${n}].tq=+this.value||mealItems[${n}].tq;D.queue=mealItems;save()"><select aria-label="Medida" onchange="mealItems[${n}].tu=this.value;D.queue=mealItems;save()">${tuOpts(i.tu)}</select></span>`:''}</span>${x(n)}</div>`:`<div class="it"><span><b>${esc(i.f)}</b><br><span class="mut">${i.q===1?'':i.q+'x '}${esc(i.m)}</span></span><span style="text-align:right;white-space:nowrap">${Math.round(i.kcal)} kcal<br><span class="mut">${Math.round(i.carb)} g carb</span></span>${x(n)}</div>`).join('')+(mealItems.length&&!pe?`<div class="it"><b>Total</b><b>${Math.round(sum('kcal'))} kcal · ${Math.round(sum('carb'))} g carb</b></div>`:'')||'<div class="mut">Os alimentos que você adicionar aparecem aqui.</div>';
+ box.innerHTML=mealItems.map((i,n)=>i.pend?`<div class="it"><span>${esc(pdesc(i))}<br><span class="mut" style="${i.err?'color:var(--r)':''}">${i.err?'⚠️ '+esc(i.err):'⏳ calcula ao salvar'}</span>${i.err&&i.mode==='t'?`<span class="row" style="margin-top:6px"><input type="number" inputmode="decimal" value="${i.tq}" aria-label="Quantidade" style="max-width:80px" onchange="mealItems[${n}].tq=+this.value||mealItems[${n}].tq;D.queue=mealItems;save()"><select aria-label="Medida" onchange="mealItems[${n}].tu=this.value;D.queue=mealItems;save()">${tuOpts(i.tu)}</select></span>`:i.err&&i.mode==='m'&&!mlOf(i.mu)?`<span class="row" style="margin-top:6px"><input type="number" inputmode="decimal" value="${i.mg||''}" placeholder="peso de 1 ${esc(i.mu)}, em g" aria-label="Peso da medida em gramas" onchange="mealItems[${n}].mg=Math.max(0,+this.value||0);D.queue=mealItems;save()"></span>`:''}</span>${x(n)}</div>`:`<div class="it"><span><b>${esc(i.f)}</b><br><span class="mut">${i.q===1?'':i.q+'x '}${esc(i.m)}</span></span><span style="text-align:right;white-space:nowrap">${Math.round(i.kcal)} kcal<br><span class="mut">${Math.round(i.carb)} g carb</span></span>${x(n)}</div>`).join('')+(mealItems.length&&!pe?`<div class="it"><b>Total</b><b>${Math.round(sum('kcal'))} kcal · ${Math.round(sum('carb'))} g carb</b></div>`:'')||'<div class="mut">Os alimentos que você adicionar aparecem aqui.</div>';
  const b=$('#svb');if(b)b.classList.toggle('hide',!mealItems.length)}
 function mealName(h){h=+h;return h>=5&&h<9?'Café da manhã':h>=9&&h<11?'Lanche da manhã':h>=11&&h<15?'Almoço':h>=15&&h<18?'Lanche da tarde':h>=18&&h<22?'Jantar':'Ceia'}
 let saving=false;
