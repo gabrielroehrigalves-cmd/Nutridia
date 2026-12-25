@@ -60,8 +60,18 @@ img.ph{width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-to
 <script>
 const $=s=>document.querySelector(s);const pad=n=>String(n).padStart(2,'0');
 const K='nutridia1';
-let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
-D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,list:[]},sum:{},use:{},custom:{}};D.sum=D.sum||{};D.rem=D.rem||{on:false};if(!D.rem.list||!D.rem.list.length)D.rem.list=(D.rem.h||[8,12,15,19]).map(h=>({h:pad(h)+':00',t:h<11?'Bom dia! Meça a glicemia e registre o café 🥗':'Hora de registrar sua comida e glicemia 🩸'}));D.use=D.use||{};D.wt=D.wt||[];D.fd=D.fd||{};D.queue=D.queue||[];if(D.p&&D.p.h>0&&D.p.h<3)D.p.h=Math.round(D.p.h*100);D.ai=D.ai||{key:'',model:'gemini-flash-latest'};D.custom=D.custom||{};
+let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){try{localStorage.setItem(K+'_ruim',localStorage.getItem(K))}catch(x){}}
+/* Anota erros so neste aparelho, para poder mostrar na tela */
+let ERR=[];try{ERR=JSON.parse(localStorage.getItem('nd_err')||'[]')}catch(e){}if(!Array.isArray(ERR))ERR=[];
+function errLog(o,e){const m=(o+': '+(e&&e.message||e)+' '+String(e&&e.stack||'').split('\n').slice(0,3).join(' < ').replace(/https?:\S*\//g,'')).slice(0,400);if(ERR[0]&&ERR[0].m===m)return;ERR=[{t:new Date().toISOString().slice(0,16),m},...ERR].slice(0,5);try{localStorage.setItem('nd_err',JSON.stringify(ERR))}catch(x){}}
+addEventListener('error',e=>{if(e.message)errLog('app',e.error||e.message)});addEventListener('unhandledrejection',e=>errLog('app',e.reason));
+/* Modo seguro: se o app nao sobreviveu a 3 aberturas seguidas, abre sem relogio e sem bonequinho */
+let SAFE=false;try{const n=+(localStorage.getItem('nd_on')||0);SAFE=n>=3;localStorage.setItem('nd_on',String(n+1))}catch(e){}
+const vivo=()=>{try{localStorage.removeItem('nd_on')}catch(e){}};setTimeout(vivo,6000);document.addEventListener('visibilitychange',()=>{if(document.hidden)vivo()});
+function fixD(){const T=/^\d{4}-\d\d-\d\dT\d\d:\d\d/,ob=x=>x&&typeof x==='object'&&!Array.isArray(x),bad=[];['gl','meals','ex','wt'].forEach(k=>{D[k]=(Array.isArray(D[k])?D[k]:[]).filter(x=>{if(ob(x)&&T.test(x.t)&&(k!=='meals'||Array.isArray(x.items)))return true;if(x)bad.push({k,x});return false})});
+ D.ex.forEach(e=>{if(e.type!=null&&typeof e.type!=='string')e.type=String(e.type);if(e.an!=null&&typeof e.an!=='string')e.an=String(e.an)});if(!ob(D.p))D.p={};Object.keys(D.sum).forEach(k=>{if(!ob(D.sum[k]))delete D.sum[k]});
+ if(D.wl){if(!ob(D.wl))D.wl={};Object.keys(D.wl).forEach(k=>{if(!ob(D.wl[k]))delete D.wl[k]})}if(D.wh)D.wh=(Array.isArray(D.wh)?D.wh:[]).filter(x=>ob(x)&&T.test(x.t)&&/^[\w-]+$/.test(x.id));if(bad.length)D.bad=[...(Array.isArray(D.bad)?D.bad:[]),...bad].slice(-50)}
+D=D||{p:{},gl:[],meals:[],ex:[],rem:{on:false,list:[]},sum:{},use:{},custom:{}};D.sum=D.sum||{};fixD();D.rem=D.rem||{on:false};if(!D.rem.list||!D.rem.list.length)D.rem.list=(D.rem.h||[8,12,15,19]).map(h=>({h:pad(h)+':00',t:h<11?'Bom dia! Meça a glicemia e registre o café 🥗':'Hora de registrar sua comida e glicemia 🩸'}));D.use=D.use||{};D.wt=D.wt||[];D.fd=D.fd||{};D.queue=D.queue||[];if(D.p&&D.p.h>0&&D.p.h<3)D.p.h=Math.round(D.p.h*100);D.ai=D.ai||{key:'',model:'gemini-flash-latest'};D.custom=D.custom||{};
 const P=()=>D.p,byT=(a,b)=>a.t<b.t?-1:1;
 const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const tmbOf=(p,w)=>10*w+6.25*p.h-5*p.a+(p.s==='f'?-161:5);
@@ -201,7 +211,7 @@ function stMin(i,nm,met){if(i>=0)return SPM[i]||0;const n=norm(String(nm||''));r
 function stWk(d){if(d>=keepDay())return D.ex.filter(e=>day(e.t)===d&&+e.burn>0).map(e=>({n:e.type,m:+e.dur||0,p:Math.round((+e.dur||0)*stMin(actOf(e),e.type,+e.met||0))}));
  return(D.sum[d]||{}).x>0?(D.wh||[]).filter(x=>day(x.t)===d).map(x=>({n:whN(x),m:x.m,p:Math.round(x.m*stMin(wTipo({type:x.y,name:x.n,distance:(x.km||0)*1e3,moving_time:x.m*60}),x.n,6))})):[]}
 function stCalc(d){const p=P(),n=((D.wl||{})[d]||{}).p||0;if(!n||!p.w||!p.h||!p.a)return null;const w=stWk(d),tr=w.reduce((a,x)=>a+x.p,0),b=stBase(),ex=Math.min(3e4,Math.max(0,n-tr-b)),kg=wAt(d)||p.w,act=pmode()==='reg'?+p.act||1.55:1.4;return{n,w,tr,b,ex,k:Math.round(Math.max(0,3*kg-tmbOf(p,kg)*act/24)*ex/6e3)}}
-const stOn=()=>!!(D.stp&&D.stp.on),stRaw=d=>(stCalc(d)||{}).k||0;
+const stOn=()=>!SAFE&&!!(D.stp&&D.stp.on),stRaw=d=>(stCalc(d)||{}).k||0;
 /* Vale para todo dia com medida do relogio (o ajuste da balanca usa a mesma regra, entao os dois combinam). Sem a medida, usa o que ja estava guardado */
 const stDay=d=>stOn()?(D.wl||{})[d]?stRaw(d):(D.sum[d]||{}).st||0:d<keepDay()?(D.sum[d]||{}).st||0:0;
 function stSet(on){D.stp={on:on?1:0};updSum();applyCalib();updSum();save();render()}
@@ -309,7 +319,8 @@ function sug(){syncMu();const raw=$('#fn').value,q=norm(raw),box=$('#sg');if(!bo
 const top0=()=>{const e=$('#scr');if(e)e.scrollTop=0};
 /* Altura da tela: medida sem teclado. No celular so cresce (ou muda ao girar), para o teclado nunca encolher a tela */
 let scrW=0,scrH=0;const campo=()=>{const a=document.activeElement;return!!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)};
-function fitScr(){const p=document.getElementById('pb');if(!p)return;const w=innerWidth,h=Math.round(Math.max(p.getBoundingClientRect().bottom,0))||innerHeight,pc=matchMedia('(pointer:fine)').matches;if(!pc&&campo()&&w===scrW)return;if(pc||w!==scrW||h>scrH){scrW=w;scrH=h;document.body.style.height=h+'px'}if(!campo()&&(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop)){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}}
+function pg0(){if(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}}
+function fitScr(){const p=document.getElementById('pb');if(!p)return;const pc=matchMedia('(pointer:fine)').matches,w=innerWidth,tl=w>innerHeight&&!campo()?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),h=Math.min(Math.round(Math.max(p.getBoundingClientRect().bottom,0))||innerHeight,pc?1e5:tl||1e5);if(!pc&&campo()&&w===scrW)return;if(pc||w!==scrW||h>scrH){scrW=w;scrH=h;document.body.style.height=h+'px'}if(!campo()&&(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop)){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}}
 addEventListener('resize',fitScr);addEventListener('pageshow',fitScr);addEventListener('focusout',()=>[60,350,800].forEach(t=>setTimeout(fitScr,t)));document.addEventListener('visibilitychange',()=>{if(!document.hidden)fitScr()});if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(fitScr,60));fitScr();
 let _dk=null;const chkDay=()=>{try{const k=day(nowL());if(_dk&&k!==_dk&&typeof render==='function')render();_dk=k}catch(e){}};setInterval(chkDay,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkDay()});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -710,7 +721,7 @@ function bNext(){const m=bMood(),old=bo.mood,T=Date.now();bo.q=bo.q.filter(q=>q.
  bGo(rnd(L.filter(x=>x!==bo.a)))}
 /* Toque: cada humor reage de um jeito; 5 toques seguidos deixam ele tonto */
 function bTap(){if(bo.mood===4)return;const T=Date.now();bo.tp=[...bo.tp.filter(t=>T-t<2500),T];if(bo.tp.length>4){bo.tp=[];bGo('tonto',4e3,1)}else bGo(rnd(BT[Math.max(0,bo.mood)].filter(x=>x!==bo.a)),3e3,1);bTick()}
-function bTick(){const c=document.getElementById('bon');if(!c||document.hidden)return;const T=Date.now();if(bo.lt&&T-bo.lt>2e4&&!bo.q.length&&bo.mood<2&&bMood()===bo.mood)bGo(T-bo.lt>6e5?'chegar':'acenar',4200,1);bo.lt=T;
+function bTick(){if(SAFE)return;const c=document.getElementById('bon');if(!c||document.hidden)return;const T=Date.now();if(bo.lt&&T-bo.lt>2e4&&!bo.q.length&&bo.mood<2&&bMood()===bo.mood)bGo(T-bo.lt>6e5?'chegar':'acenar',4200,1);bo.lt=T;
  if(T>=bo.end||!BA[bo.a]||bMood()!==bo.mood&&!bo.ev)bNext();bDraw(c.getContext('2d'),BA[bo.a](bStill()?(bo.a==='chegar'?12:2):bo.n++));c.setAttribute('aria-label','Bonequinho: '+['feliz','atento','decepcionado','bravo','pede açúcar'][bo.mood])}
 setInterval(bTick,170);addEventListener('pointerdown',()=>{bo.td=Date.now()},{passive:true});
 const bOn=()=>D.bo!==false,bHtml=()=>bOn()?`<canvas id="bon" width="32" height="36" role="img" onclick="bTap()"></canvas>`:'';
@@ -840,7 +851,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <button style="background:linear-gradient(135deg,#5aa9ff,var(--g))" onclick="shareIcs()">📅 Enviar lembretes ao Calendário</button><div class="mut" id="shs" style="margin-top:6px"></div>
  <a href="${icsUrl()}" onclick="this.href=icsUrl(true)" download="nutridia-lembretes.ics" class="mut" style="display:block;margin-top:6px">Se o botão acima não abrir o Calendário, toque aqui (tente no Safari, fora do app).</a>
  <div class="mut" style="margin-top:6px">Edite aqui e toque no botão. Na tela que abrir, escolha <b>Salvar em Arquivos</b>, depois abra o arquivo no app <b>Arquivos</b> e toque em <b>Adicionar Tudo</b> (ou envie o arquivo para si mesmo por Mensagens/E-mail e toque nele). Cada lembrete tem identidade fixa: ao enviar de novo, o Calendário <b>atualiza</b> o texto/horário em vez de duplicar. Lembrete apagado aqui precisa ser apagado também no Calendário.</div></details></div>`}
- ${bkCard()}<div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 75. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>`}};
+ ${bkCard()}<div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 76. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button>${ERR.length?`<details style="margin-top:8px"><summary class="sec"><span class="mut">Erros anotados (${ERR.length})</span></summary>${ERR.map(x=>`<div class="mut" style="margin-top:6px;word-break:break-word">${esc(x.t)} · ${esc(x.m)}</div>`).join('')}<button class="s" onclick="ERR=[];localStorage.removeItem('nd_err');render()">Limpar</button></details>`:''}</div>`}};
 const IC={hoje:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',gli:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',ref:'<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>',esp:'<circle cx="14" cy="4" r="2"/><path d="M5 22l4-7 3 2v5M9 15l3-5 4 2 3-2M12 10L9 8 6 10"/>',dias:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 const ico=k=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 function hueOf(r){const L=[[0,145],[.6,145],[.8,55],[.92,32],[1,5],[9,5]];for(let i=1;i<L.length;i++)if(r<=L[i][0]){const a=L[i-1],b=L[i],k=(r-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k}return 5}
@@ -848,10 +859,13 @@ function applyTheme(){let r=0;try{const c=calc();if(c){const t=tot(day(nowL())).
  const h=Math.round(hueOf(r)),st=document.documentElement.style;st.setProperty('--g','hsl('+h+',100%,58%)');st.setProperty('--g2','hsl('+(h+(h>100?25:-6))+',100%,45%)');st.setProperty('--gs','hsla('+h+',100%,58%,.45)');st.setProperty('--gs2','hsla('+h+',100%,58%,.12)');
  const V={'--bg':[25,3],'--c':[20,7],'--c2':[18,9],'--line':[22,13],'--bd':[28,19],'--in':[25,5],'--sb':[25,8],'--hd':[40,7],'--bar':[22,11],'--okb':[50,8]};for(const k in V)st.setProperty(k,'hsl('+h+','+V[k][0]+'%,'+V[k][1]+'%)');st.setProperty('--nv','hsla('+h+',25%,5%,.93)');st.setProperty('--t','hsl('+h+',100%,96%)');st.setProperty('--m','hsl('+h+',12%,60%)');st.setProperty('--okt','hsl('+h+',100%,90%)');
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content='#05080a';return h}
-function render(){if(D.p.nd&&tab==='gli')tab='hoje';document.body.classList.toggle('nd',!!D.p.nd);applyTheme();$('#v').innerHTML=views[tab]();
+function render(){if(D.p.nd&&tab==='gli')tab='hoje';document.body.classList.toggle('nd',!!D.p.nd);
  $('#nav').innerHTML=[['hoje','Hoje'],['gli','Glicemia'],['ref','Comida'],['esp','Esporte'],['dias','Dias'],['per','Perfil']].filter(t=>!(D.p.nd&&t[0]==='gli')).map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${ico(t[0])}${t[1]}</button>`).join('');
- if(tab==='hoje')bTick();if(tab==='ref'){showIts()}if(tab==='esp')initWheel()}
-function go(t){wOn=false;wId='';D.vd=null;vw=null;tab=t;render();top0()}
+ try{applyTheme()}catch(e){errLog('cores',e)}
+ try{$('#v').innerHTML=(SAFE?safeH():'')+views[tab]();if(tab==='hoje'&&!SAFE)bTick();if(tab==='ref'){showIts()}if(tab==='esp')initWheel()}catch(e){errLog('tela '+tab,e);$('#v').innerHTML=errH()}}
+const errH=()=>`<div class="card"><h2>⚠️ Esta tela deu erro</h2><div class="mut">Seus dados continuam guardados. As outras abas funcionam. Mande um print disto para eu corrigir:</div><div class="opt" style="margin-top:10px;word-break:break-word;font-size:13px">${esc((ERR[0]||{}).m||'')}</div><button class="s" onclick="forceUpdate()">Buscar atualização</button></div>`;
+const safeH=()=>'<div class="warn" style="margin-bottom:12px">🛟 <b>Modo seguro:</b> o app travou nas últimas vezes, então abri sem o relógio e sem o bonequinho. Seus dados estão guardados.<button class="sm" style="margin-top:6px" onclick="vivo();location.reload()">Abrir normal</button></div>';
+function go(t){wOn=false;wId='';D.vd=null;vw=null;tab=t;render();top0();pg0()}
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function addG(){const v=+$('#gv').value,u=+$('#gu').value;if(!v&&!u)return alert2('Informe glicemia ou insulina');
  D.gl.push({id:id(),t:$('#gt').value||nowL(),v:v||'',u:u||'',ty:$('#gty').value,c:$('#gc').value,n:$('#gn').value});if(v){bo.c=col(v);bEv('medir')}if(u)bEv('insulina');if(v>180)bEv('agua');save();
@@ -859,7 +873,7 @@ function addG(){const v=+$('#gv').value,u=+$('#gu').value;if(!v&&!u)return alert
  else if(v>250)m='⚠️ Glicemia alta: confira cetonas se houver sintomas e siga a orientação do seu médico.';
  
  render();if(m)alert2(m)}
-function alert2(m){const d=document.createElement('div');d.className='warn';d.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;z-index:9;box-shadow:0 4px 14px #0004';d.innerHTML=m+'<button class="sm" style="margin-top:6px" onclick="this.parentNode.remove()">OK</button>';document.body.appendChild(d)}
+function alert2(m){const d=document.createElement('div');d.className='warn';d.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;z-index:9;box-shadow:0 4px 14px #0004;max-height:55%;overflow-y:auto';d.innerHTML=m+'<button class="sm" style="margin-top:6px" onclick="this.parentNode.remove()">OK</button>';document.body.appendChild(d)}
 
 function dupMeal(i){const m=D.meals.find(x=>x.id===i);if(!m)return;const t=nowL(),c=JSON.parse(JSON.stringify(m));c.id=id();c.t=t;c.type=mealName(t.slice(11,13));delete c.photo;D.meals.push(c);bEat();updSum();save();render();edt('meals',c.id)}
 let ED=null;
@@ -996,11 +1010,11 @@ const whN=x=>x.n||WTY[x.y]||x.y||'Treino';
 function wTrim(){const c=addD(day(nowL()),-400);Object.keys(D.wl||{}).forEach(k=>{if(k<c)delete D.wl[k]});if(Array.isArray(D.wh))D.wh=D.wh.filter(x=>x&&x.t>=c)}
 const wlOk=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&v&&typeof v==='object').map(([k,v])=>[k,Object.fromEntries(Object.entries(v).filter(([a,b])=>typeof b==='number'&&isFinite(b)||a==='m'&&MF[b]))])),whOk=L=>(Array.isArray(L)?L:[]).filter(x=>x&&/^[\w-]+$/.test(x.id)&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x.t));
 let wBusy=false;
-async function wSync(man){const w=wCf();if(!w.key||wBusy||!man&&Date.now()-(w.at||0)<6e5)return;wBusy=true;const st=x=>{const e=$('#wsy');if(e)e.innerHTML=x};st('Buscando… ⏳');
+async function wSync(man){const w=wCf();if(SAFE&&!man||!w.key||wBusy||!man&&Date.now()-(w.at||0)<6e5)return;wBusy=true;const st=x=>{const e=$('#wsy');if(e)e.innerHTML=x};st('Buscando… ⏳');
  try{const td=day(nowL()),hj=nowL().slice(0,10);if(!w.from)w.from=td;const L=await wGet('activities?oldest='+addD(td,-7)+'&newest='+hj+'&fields='+WF);if(!wCf().key)return;
   const R=wIn(L);whIn(L);w.at=Date.now();w.er='';delete w.wl;
   const p0=JSON.stringify((D.wl||{})[td]||0);try{wlIn(await wGet('wellness?oldest='+addD(hj,-14)+'&newest='+hj))}catch(e){}const pm=p0!==JSON.stringify((D.wl||{})[td]||0);
-  updSum();save();if(R.novos.length){bEv(bEsp(R.novos[R.novos.length-1]));alert2('⌚ Chegou do relógio:<br>'+R.novos.map(e=>'<b>'+esc(e.type)+'</b> · '+e.dur+' min · '+fmtD(e.t)+' · '+e.burn+' kcal').join('<br>')+'<br><span class="mut">Se algo estiver errado, corrija em Esporte → Histórico (✏️).</span>')}
+  updSum();save();if(R.novos.length){bEv(bEsp(R.novos[R.novos.length-1]));alert2('⌚ Chegou do relógio:<br>'+R.novos.slice(-5).map(e=>'<b>'+esc(e.type)+'</b> · '+e.dur+' min · '+fmtD(e.t)+' · '+e.burn+' kcal').join('<br>')+(R.novos.length>5?'<br>e mais '+(R.novos.length-5)+'.':'')+'<br><span class="mut">Se algo estiver errado, corrija em Esporte → Histórico (✏️).</span>')}
   else if(w.pd.length&&!man)alert2('⌚ O relógio mandou um treino que não reconheci. Complete em <b>Esporte</b>.');
   const show=()=>{const c=$('#wcd'),h=$('#exh');if(c)c.innerHTML=wCard(1);if(h)h.innerHTML=exHist()},msg=R.novos.length?'✅ '+R.novos.length+' treino(s) novo(s).':R.juntos?'✅ Juntei com o que você já tinha anotado.':w.pd.length?'':'✅ Tudo em dia.';
   if(tab==='hoje'&&(pm||R.novos.length+R.juntos)&&!$('.sheet'))render();show();st(msg);
@@ -1039,7 +1053,7 @@ function wTiles(){const hj=nowL().slice(0,10),L=WM.map(M=>({M,d:wLast(M.k)})).fi
 function stHtml(){const d=day(nowL()),r=stCalc(d),on=stOn(),l=(a,b)=>`<div class="it"><span>${a}</span><b style="white-space:nowrap">${b}</b></div>`;return`<div class="opt" style="margin:0 0 12px"><b>${on?'✅ Somando os passos a mais':'Passos fora da conta'}</b>${on&&r?l('Passos de hoje',nf(r.n))+l('Já no seu dia a dia','−'+nf(r.b))+r.w.filter(x=>x.p).map(x=>l('Dentro do treino: '+esc(x.n),'−'+nf(x.p))).join('')+l('Passos a mais',nf(r.ex))+l('Calorias somadas','+'+nf(r.k)+' kcal'):on?'<div class="mut">Hoje ainda não chegaram passos do relógio.</div>':''}${on&&pmode()!=='reg'?'<div class="mut">No modo "média semanal" os passos entram no gasto do dia, mas não aumentam o limite.</div>':''}<button class="s" onclick="wShX();stSet(${on?0:1})">${on?'Parar de somar':'Somar os passos'}</button></div>`}
 /* Linha do relogio na tela Hoje */
 function wHoje(d){const w=(D.ai||{}).w||{},o=(D.wl||{})[d]||{},a=[o.p&&'👣 '+nf(o.p),o.s&&'😴 '+hm(o.s),o.r&&'❤️ '+o.r+' bpm'].filter(Boolean);return w.key||a.length?`<div class="card" style="padding:12px 16px;cursor:pointer" onclick="wGo()"><div class="row" style="align-items:center;gap:8px"><span style="flex:1;min-width:0">⌚ ${a.length?a.join(' · '):'<span class="mut">sem medidas do relógio hoje</span>'}</span><b style="flex:0 0 auto;color:var(--m)">›</b></div></div>`:''}
-function wGo(){go('esp');const c=$('#wcd');if(!c)return;c.innerHTML=wCard(1);c.scrollIntoView()}
+function wGo(){go('esp');const c=$('#wcd');if(!c)return;c.innerHTML=wCard(1);const q=$('#scr');q.scrollTop+=c.getBoundingClientRect().top-q.getBoundingClientRect().top-12}
 function wDia(k){const o=(D.wl||{})[k];if(!o)return'';const h=WM.filter(M=>o[M.k]).map(M=>`<div class="it"><span>${M.i} ${M.n}</span><b>${esc(M.f(o[M.k],o))}</b></div>`).join('');return h?`<div class="card"><h2>⌚ Do relógio</h2>${h}</div>`:''}
 async function wOnn(){const k=$('#wk').value.replace(/[^\x21-\x7e]/g,''),st=$('#wsy');if(!k)return st.textContent='Cole a chave primeiro.';const w=wCf(),td=day(nowL());w.key=k;st.textContent='Conectando… ⏳';
  try{const L=await wGet('activities?oldest='+addD(td,-7)+'&newest='+nowL().slice(0,10)),n=Array.isArray(L)?L.filter(a=>a&&day(String(a.start_date_local||'').slice(0,16)||nowL())<td).length:0;w.from=n&&confirm('Conectado! Achei '+n+' treino(s) dos últimos 7 dias no relógio.\n\nTrazer também? (OK = traz; Cancelar = só os de hoje em diante)')?addD(td,-7):td;if(!D.stp)D.stp={on:1};save();await wSync(1)}
@@ -1116,5 +1130,5 @@ const fixTot=m=>['kcal','carb','prot','fat','fib'].forEach(k=>m[k]=m.items.reduc
   Object.assign(f,{k:r.k,c:r.c,p:r.p,f:r.f,fb:r.fb,s:r.src});
   D.meals.forEach(m=>{let ch=0;m.items.forEach(i=>{if(i.f!==nm)return;const g=String(i.m).match(/^(\d+(?:[.,]\d+)?) g\b/)||String(i.m).match(/~(\d+) g/),gr=g?parseFloat(g[1].replace(',','.')):0;if(!gr||Math.abs(i.kcal-o[1]*gr/100)>Math.max(3,.05*i.kcal))return;
    Object.assign(i,{kcal:r.k*gr/100,carb:r.c*gr/100,...mac(r,gr),m:String(i.m).replace(/ · TACO: .*/,' · '+r.src)});ch=1});if(ch)fixTot(m)})});save()})();
-if(!D.stp&&((D.ai||{}).w||{}).key)D.stp={on:1};D.vd=null;purge();applyCalib();updSum();save();render();sched();try{navigator.storage.persist().catch(()=>{})}catch(e){}setTimeout(()=>{repairMac().catch(()=>{});wSync().catch(()=>{})},1500);if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+if(!D.stp&&((D.ai||{}).w||{}).key)D.stp={on:1};D.vd=null;[['limpeza',purge],['ajuste',applyCalib],['resumo',updSum],['salvar',save],['tela',render],['avisos',sched]].forEach(([n,f])=>{try{f()}catch(e){errLog(n,e)}});try{navigator.storage.persist().catch(()=>{})}catch(e){}setTimeout(()=>{repairMac().catch(()=>{});wSync().catch(()=>{})},1500);if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
