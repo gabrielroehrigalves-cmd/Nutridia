@@ -1,4 +1,4 @@
-const C='nd71',SH=['./','index.html','manifest.webmanifest','icon-180.png'];
+const C='nd72',SH=['./','index.html','manifest.webmanifest','icon-180.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SH.map(u=>new Request(u,{cache:'reload'})))).catch(()=>{}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 /* So os arquivos do app passam pelo cache; chamadas de IA/USDA (com chave) nunca sao guardadas. Internet lenta (4 s) = abre a copia salva. */

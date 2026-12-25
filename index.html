@@ -763,7 +763,7 @@ esp(){const A=[...D.ex].sort(byT).reverse(),L=A.slice(0,8),la=A[0],ai=la?actOf(l
  ${D.p.nd?`<div class="card" style="padding:12px"><label style="margin-top:0">Comi durante (opcional)</label><div class="row"><input id="efd" placeholder="ex: banana" style="flex:2"><input id="ecd" type="number" inputmode="decimal" placeholder="carb (g)"></div></div>`:''}
  <div class="card" style="padding:12px"><a href="#" onclick="$('#enw').classList.toggle('hide');return false" style="text-decoration:none">📝 Observações ›</a><div id="enw" class="hide"><textarea id="en" rows="2"></textarea></div></div>
  <button id="exbtn" onclick="addE()">Salvar atividade</button>
- <div class="card"><h2>Histórico</h2>${L.map(e=>`<div class="it"><span><b>${esc(e.type)}</b><div class="mut">${esc(e.dur||'?')} min${e.burn?' · '+e.burn+' kcal':''}</div>${D.p.nd?'':exGl(e)}</span><span class="mut" style="white-space:nowrap">${fmtD(e.t)}<br><a href="#" class="ib" aria-label="Editar" onclick="edt('ex','${e.id0}');return false">✏️</a><a href="#" class="ib" aria-label="Apagar" onclick="if(confirm('Apagar esta atividade?'))del('ex','${e.id0}');return false">✕</a></span></div>`).join('')||'<div class="mut">Vazio.</div>'}</div>`},
+ <div id="wcd">${wCard()}</div><div class="card"><h2>Histórico</h2><div id="exh">${exHist()}</div></div>`},
 dias(){updSum();save();
  if(D.vd){const k=D.vd,gl=glAll().filter(g=>day(g.t)===k).sort((a,b)=>a.t<b.t?-1:1),sm=D.sum[k];
   const sd=sm&&sm.g?sm.g-sm.k:null;
@@ -826,7 +826,7 @@ per(){const p=P(),c=calc(),r=D.rem;
  <button style="background:linear-gradient(135deg,#5aa9ff,var(--g))" onclick="shareIcs()">📅 Enviar lembretes ao Calendário</button><div class="mut" id="shs" style="margin-top:6px"></div>
  <a href="${icsUrl()}" onclick="this.href=icsUrl(true)" download="nutridia-lembretes.ics" class="mut" style="display:block;margin-top:6px">Se o botão acima não abrir o Calendário, toque aqui (tente no Safari, fora do app).</a>
  <div class="mut" style="margin-top:6px">Edite aqui e toque no botão. Na tela que abrir, escolha <b>Salvar em Arquivos</b>, depois abra o arquivo no app <b>Arquivos</b> e toque em <b>Adicionar Tudo</b> (ou envie o arquivo para si mesmo por Mensagens/E-mail e toque nele). Cada lembrete tem identidade fixa: ao enviar de novo, o Calendário <b>atualiza</b> o texto/horário em vez de duplicar. Lembrete apagado aqui precisa ser apagado também no Calendário.</div></details></div>`}
- ${bkCard()}<div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 71. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>`}};
+ ${bkCard()}<div class="card"><h2>🔄 Atualizar app</h2><div class="mut">Versão 72. Se algo novo não apareceu, toque abaixo (seus dados são mantidos).</div><button class="s" onclick="forceUpdate()">Buscar atualização agora</button></div>`}};
 const IC={hoje:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',gli:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',ref:'<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>',esp:'<circle cx="14" cy="4" r="2"/><path d="M5 22l4-7 3 2v5M9 15l3-5 4 2 3-2M12 10L9 8 6 10"/>',dias:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 const ico=k=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 function hueOf(r){const L=[[0,145],[.6,145],[.8,55],[.92,32],[1,5],[9,5]];for(let i=1;i<L.length;i++)if(r<=L[i][0]){const a=L[i-1],b=L[i],k=(r-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k}return 5}
@@ -837,7 +837,7 @@ function applyTheme(){let r=0;try{const c=calc();if(c){const t=tot(day(nowL())).
 function render(){if(D.p.nd&&tab==='gli')tab='hoje';document.body.classList.toggle('nd',!!D.p.nd);applyTheme();$('#v').innerHTML=views[tab]();
  $('#nav').innerHTML=[['hoje','Hoje'],['gli','Glicemia'],['ref','Comida'],['esp','Esporte'],['dias','Dias'],['per','Perfil']].filter(t=>!(D.p.nd&&t[0]==='gli')).map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${ico(t[0])}${t[1]}</button>`).join('');
  if(tab==='hoje')bTick();if(tab==='ref'){showIts()}if(tab==='esp')initWheel()}
-function go(t){D.vd=null;vw=null;tab=t;render();top0()}
+function go(t){wOn=false;wId='';D.vd=null;vw=null;tab=t;render();top0()}
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function addG(){const v=+$('#gv').value,u=+$('#gu').value;if(!v&&!u)return alert2('Informe glicemia ou insulina');
  D.gl.push({id:id(),t:$('#gt').value||nowL(),v:v||'',u:u||'',ty:$('#gty').value,c:$('#gc').value,n:$('#gn').value});if(v){bo.c=col(v);bEv('medir')}if(u)bEv('insulina');if(v>180)bEv('agua');save();
@@ -882,7 +882,7 @@ function edSave(){if(!ED)return;const{k,x}=ED,g=i=>{const e=document.getElementB
    else{const r=ex||{id:id(),ty:'',n:''};Object.assign(r,{t:g('e_'+mc+'t')||x.t,v:v===''?'':+v,u:u===''?'':+u,c:lab,mid:x.id,mc});if(!ex)D.gl.push(r)}})}
   x.items=keep;x.kcal=keep.reduce((a,i)=>a+i.kcal,0);x.carb=keep.reduce((a,i)=>a+i.carb,0);x.prot=keep.reduce((a,i)=>a+i.prot,0);x.fat=keep.reduce((a,i)=>a+i.fat,0);x.fib=keep.reduce((a,i)=>a+i.fib,0)}
  bEv('escrever');updSum();save();edClose();render()}
-function del(k,i){bEv('lixo');D[k]=D[k].filter(x=>rid(k,x)!==i);updSum();save();render()}
+function del(k,i){bEv('lixo');if(k==='ex'){const e=D.ex.find(x=>x.id0===i);if(e&&e.wid)wNo(e.wid)}D[k]=D[k].filter(x=>rid(k,x)!==i);updSum();save();render()}
 const rid=(k,x)=>k==='ex'?x.id0:x.id;
 function pickPh(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,800/im.width);c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);mealPhoto=c.toDataURL('image/jpeg',.7);$('#phv').innerHTML=`<img class="ph" src="${mealPhoto}">`};im.src=r.result};r.readAsDataURL(f)}
 async function aiPhoto(){const st=$('#ais');if(!mealPhoto){st.textContent='Tire ou escolha a foto primeiro.';return}
@@ -923,7 +923,7 @@ function exTog(k){$('#exp_'+k).classList.toggle('hide')}
 function exFood(k,n,c){const f=$('#ef'+k),cc=$('#ec'+k);f.value=f.value?f.value+', '+n:n;cc.value=(+cc.value||0)+c;exSum()}
 function exSum(){['b','d','a'].forEach(k=>{const v=$('#eg'+k).value,u=$('#ei'+k).value,f=$('#ef'+k).value,c=$('#ec'+k).value,p=[];if(v)p.push('🩸 '+v);if(u)p.push('💉 '+u+'U');if(f||c)p.push('🍽 '+(f||'')+(c?' '+c+'g':''));$('#exs_'+k).textContent=p.join(' · ')||'toque para adicionar';$('#exd_'+k).style.background=p.length?'var(--g)':'none';$('#exd_'+k).style.borderColor=p.length?'var(--g)':'var(--m)'})}
 /* ⌚ Print do relogio: a IA so LE atividade, inicio e duracao. As calorias continuam na conta do NutriDia (o numero do relogio pode incluir o gasto de repouso) e o do relogio fica anotado */
-let wL=[],wOn=false;
+let wL=[],wOn=false,wId='';
 function pickW(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onerror=()=>{$('#wst').textContent='⚠️ Não consegui abrir essa imagem.'};im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,1100/im.width,2600/im.height);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);el.value='';readW(c.toDataURL('image/jpeg',.85))};im.src=r.result};r.readAsDataURL(f)}
 const wNum=x=>{if(x==null||x==='')return 0;const v=typeof x==='number'?x:parseFloat(String(x).replace(/\.(?=\d{3}\b)/g,'').replace(',','.'));return isFinite(v)&&v>0?v:0};
 const wMin=x=>{const p=/^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*$/.exec(String(x==null?'':x));return p?(p[3]!=null?+p[1]*60+ +p[2]+p[3]/60:+p[1]+p[2]/60):wNum(x)};
@@ -933,11 +933,59 @@ async function readW(img){const st=()=>$('#wst')||{};st().textContent='Lendo o p
  if(!wL.length){st().textContent='⚠️ Não achei treino nesse print. Abra o treino no app do relógio e tire o print da tela com a duração.';return}
  if(wL.length===1)return useW(0);st().innerHTML='Achei '+wL.length+' treinos. Toque em um para preencher:'+wL.map((x,i)=>`<button class="s" style="text-align:left;margin-top:6px" onclick="useW(${i})">${esc(wNm(x))}${x.m?' · '+x.m+' min':''}${x.t?' · '+fmtD(x.t):''}</button>`).join('')}
 const wNm=x=>x.i>=0?ACT[x.i][0]:x.nome||'Atividade';
-function useW(i){const x=wL[i];if(!x||!$('#etp'))return;$('#etp').value=String(x.i);$('#et').value=x.i<0?x.nome:'';if(x.m){$('#ed').value=Math.min(200,x.m);initWheel()}
+function useW(i){const x=wL[i];if(!x||!$('#etp'))return;wId=x.id||'';$('#etp').value=String(x.i);$('#et').value=x.i<0?x.nome:'';if(x.m){$('#ed').value=Math.min(200,x.m);initWheel()}
  $('#etm').value=x.t;$('#etl').textContent=x.t?fmtD(x.t):'agora';const nt=[x.k&&x.k+' kcal',x.fc&&'FC média '+x.fc,x.fx&&'FC máx. '+x.fx,x.km&&br(x.km)+' km'].filter(Boolean).join(' · '),en=$('#en');if(en)en.value=nt?'⌚ Relógio: '+nt:'';wOn=true;
  const f=[!x.m&&'a duração',!x.t&&'o horário'].filter(Boolean).join(' e ');$('#wst').innerHTML='✅ Li: <b>'+esc(wNm(x))+'</b>'+(x.m?' · '+x.m+' min':'')+(x.t?' · '+fmtD(x.t):'')+(nt?'<br>⌚ '+esc(nt):'')+(x.m>200?'<br>⚠️ O máximo aqui é 200 min.':'')+(f?'<br>⚠️ Não achei '+f+': ajuste abaixo.':'')+'<br>Confira e toque em <b>Salvar atividade</b>.'}
+/* ⌚ Conexao com o relogio: HUAWEI Health -> Intervals.icu -> NutriDia. A chave fica em D.ai (fora da copia de seguranca) e so vai para intervals.icu */
+const wCf=()=>{D.ai=D.ai||{};return D.ai.w||(D.ai.w={})},wNo=i=>{D.wno=(Array.isArray(D.wno)?D.wno:[]).filter(x=>x!==i).concat(i).slice(-300)};
+async function wGet(p){const a=new AbortController(),z=setTimeout(()=>a.abort(),15000);let r;try{r=await fetch('https://intervals.icu/api/v1/athlete/0/'+p,{headers:{Authorization:'Basic '+btoa('API_KEY:'+wCf().key)},signal:a.signal,cache:'no-store'});if(r.ok)return await r.json()}catch(e){throw new Error('net')}finally{clearTimeout(z)}throw new Error(r.status===401||r.status===403?'key':'http'+r.status)}
+const wErr=e=>e.message==='key'?'A chave não foi aceita. Copie de novo no Intervals.icu.':e.message==='net'?'Não consegui falar com o Intervals.icu (sem internet ou site fora).':'O Intervals.icu respondeu com erro ('+esc(e.message)+'). Tente mais tarde.';
+/* Tipo do relogio -> item da lista ACT; -1 = nao sei, a pessoa completa */
+function wTipo(a){const n=norm(String(a.name||'')),t=String(a.type||''),m=+a.moving_time||0,v=m&&+a.distance?a.distance/m*3.6:0,ult=(g,d)=>{const e=[...D.ex].sort(byT).reverse().find(x=>{const i=actOf(x);return i>=0&&g(ACT[i])});return e?actOf(e):d};
+ if(/hand ?e?bol|handball/.test(n))return 0;if(/volei|volley/.test(n))return 2;if(/\bcorda\b|jump rope|rope skipping/.test(n))return 14;
+ if(t==='Soccer')return 1;if(t==='Swim'||t==='OpenWaterSwim')return 3;
+ if(t==='WeightTraining'||/muscula|treino de forca|strength/.test(n))return ult(x=>x[2]==='Musculação',5);if(t==='Crossfit'||t==='HighIntensityIntervalTraining')return 7;
+ if(t==='Walk')return v>=5?9:8;if(t==='Hike')return 10;if(/^(Run|TrailRun|VirtualRun)$/.test(t))return!v||v>=6.5?(v<8.9?11:v<10.4?12:13):v>=5?9:8;
+ if(t==='VirtualRide'||t==='Ride'&&(!v||/indoor|interna|ergom|estatic/.test(n)))return ult(x=>/ergom/i.test(x[0]),22);
+ if(/^(Ride|GravelRide|TrackRide|MountainBikeRide)$/.test(t))return v<16?15:v<19?16:v<22?17:v<26?18:v<32?19:20;return-1}
+/* Mesmo treino? horario cruzado, ou anotado a mao ate 3 h depois do fim com duracao parecida */
+function wDup(t,dur,L,man){const a=ms(t),b=a+dur*6e4;return L.find(e=>{const c=ms(e.t),d=+e.dur||0;return a<c+d*6e4&&b>c})||L.find(e=>{const c=ms(e.t),d=+e.dur||0,p=d&&dur&&Math.abs(d-dur)<=.4*Math.max(d,dur),x=man?a-(c+d*6e4):c-b;return p&&x>=0&&x<=108e5})}
+const wNt=x=>[x.k&&x.k+' kcal',x.fc&&'FC média '+x.fc,x.fx&&'FC máx. '+x.fx,x.km&&br(x.km)+' km'].filter(Boolean).join(' · ');
+function wIn(L){const R={novos:[],juntos:0},w=wCf(),pd=[],kg=P().w||70,lim=addMin(nowL(),10);
+ (Array.isArray(L)?L:[]).filter(a=>a&&typeof a==='object').forEach(a=>{const wid=String(a&&a.id||'').replace(/[^\w-]/g,'').slice(0,40),t=String(a&&a.start_date_local||'').slice(0,16),m=Math.round((+a.moving_time||+a.elapsed_time||0)/60);
+  if(!wid||!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(t)||t>lim||day(t)<w.from||m<3||m>720||(D.wno||[]).includes(wid)||D.ex.some(e=>e.wid===wid))return;
+  const x={id:wid,nome:String(a.name||a.type||'').trim().slice(0,60),i:wTipo(a),t,m,k:Math.round(wNum(a.calories)),fc:Math.round(wNum(a.average_heartrate)),fx:Math.round(wNum(a.max_heartrate)),km:Math.round(wNum(a.distance)/10)/100},nt=wNt(x),n=nt?'⌚ Relógio: '+nt:'⌚ Veio do relógio',z=wDup(t,m,D.ex);
+  if(z){if(z.wid)wNo(wid);else{z.wid=wid;if(!/⌚/.test(z.n||''))z.n=(z.n?z.n+' · ':'')+n;R.juntos++}return}
+  if(x.i<0){pd.push(x);return}
+  const c=ACT[x.i],e={id0:id(),burn:Math.round(burnOf(c[1],kg,m)),met:c[1],an:c[0],t,type:c[0],dur:String(m),n,wid};D.ex.push(e);R.novos.push(e)});
+ w.pd=pd.slice(-10);return R}
+let wBusy=false;
+async function wSync(man){const w=wCf();if(!w.key||wBusy||!man&&Date.now()-(w.at||0)<6e5)return;wBusy=true;const st=x=>{const e=$('#wsy');if(e)e.innerHTML=x};st('Buscando… ⏳');
+ try{const td=day(nowL()),hj=nowL().slice(0,10);if(!w.from)w.from=td;const o=w.from>addD(td,-7)?w.from:addD(td,-7),L=await wGet('activities?oldest='+o+'&newest='+hj);if(!wCf().key)return;
+  const R=wIn(L);w.at=Date.now();w.er='';
+  try{const W=(await wGet('wellness?oldest='+addD(hj,-1)+'&newest='+hj)).filter(x=>x&&(x.steps||x.sleepSecs||x.restingHR)).sort((a,b)=>a.id<b.id?-1:1).pop();if(W)w.wl={d:String(W.id).slice(0,10),p:Math.round(wNum(W.steps)),s:Math.round(wNum(W.sleepSecs)/60),r:Math.round(wNum(W.restingHR))}}catch(e){}
+  updSum();save();if(R.novos.length){bEv(bEsp(R.novos[R.novos.length-1]));alert2('⌚ Chegou do relógio:<br>'+R.novos.map(e=>'<b>'+esc(e.type)+'</b> · '+e.dur+' min · '+fmtD(e.t)+' · '+e.burn+' kcal').join('<br>')+'<br><span class="mut">Se algo estiver errado, corrija em Esporte → Histórico (✏️).</span>')}
+  else if(w.pd.length&&!man)alert2('⌚ O relógio mandou um treino que não reconheci. Complete em <b>Esporte</b>.');
+  if(tab==='hoje'&&R.novos.length+R.juntos&&!$('.sheet'))render();const c=$('#wcd'),h=$('#exh');if(c)c.innerHTML=wCard(1);if(h)h.innerHTML=exHist();
+  st(R.novos.length?'✅ '+R.novos.length+' treino(s) novo(s).':R.juntos?'✅ Juntei com o que você já tinha anotado.':w.pd.length?'':'✅ Nada novo no relógio.')}
+ catch(e){w.er=wErr(e);save();st('⚠️ '+w.er)}finally{wBusy=false}}
+async function wOnn(){const k=$('#wk').value.replace(/[^\x21-\x7e]/g,''),st=$('#wsy');if(!k)return st.textContent='Cole a chave primeiro.';const w=wCf(),td=day(nowL());w.key=k;st.textContent='Conectando… ⏳';
+ try{const L=await wGet('activities?oldest='+addD(td,-7)+'&newest='+nowL().slice(0,10)),n=Array.isArray(L)?L.filter(a=>a&&day(String(a.start_date_local||'').slice(0,16)||nowL())<td).length:0;w.from=n&&confirm('Conectado! Achei '+n+' treino(s) dos últimos 7 dias no relógio.\n\nTrazer também? (OK = traz; Cancelar = só os de hoje em diante)')?addD(td,-7):td;save();await wSync(1)}
+ catch(e){delete D.ai.w;save();st.textContent='⚠️ '+wErr(e)}}
+function exHist(){const L=[...D.ex].sort(byT).reverse().slice(0,8);return`${L.map(e=>`<div class="it"><span><b>${esc(e.type)}</b><div class="mut">${esc(e.dur||'?')} min${e.burn?' · '+e.burn+' kcal':''}</div>${D.p.nd?'':exGl(e)}</span><span class="mut" style="white-space:nowrap">${fmtD(e.t)}<br><a href="#" class="ib" aria-label="Editar" onclick="edt('ex','${e.id0}');return false">✏️</a><a href="#" class="ib" aria-label="Apagar" onclick="if(confirm('Apagar esta atividade?'))del('ex','${e.id0}');return false">✕</a></span></div>`).join('')||'<div class="mut">Vazio.</div>'}`}
+function wOff(){if(!confirm('Desconectar o relógio? Os treinos já salvos continuam.'))return;delete D.ai.w;save();$('#wcd').innerHTML=wCard()}
+function wPd(i){wL=wCf().pd||[];useW(i);top0()}
+function wIg(i){const w=wCf(),x=(w.pd||[])[i];if(!x)return;wNo(x.id);w.pd.splice(i,1);save();$('#wcd').innerHTML=wCard(1)}
+/* O que o relogio precisa: a Apple nao deixa escrever no HUAWEI Health, entao mostro pronto para copiar */
+function wFicha(){const p=P(),l=(a,b)=>`<div class="it"><span>${a}</span><b>${b}</b></div>`;return p.w&&p.h&&p.a?`<h2 style="margin-top:16px">📋 O que o relógio precisa</h2><div class="mut">O relógio usa isto para calcular suas calorias. Deixe igual no perfil do HUAWEI Health (aba Eu).</div>${l('Peso',br(p.w)+' kg')+l('Altura',Math.round(p.h)+' cm')+l('Idade',p.a+' anos')+l('Sexo',p.s==='f'?'Feminino':'Masculino')}`:''}
+function wCard(op){const w=(D.ai||{}).w||{},b=w.wl,pd=w.pd||[];return`<div class="card"><details ${op||pd.length?'open':''}><summary class="sec"><span>⌚ Conectar o relógio <span class="mut">${w.key?w.er?'(com problema)':'(conectado)':''}</span></span></summary>`+(w.key?
+ `${b&&(b.p||b.s||b.r)?`<div class="mut" style="margin-top:8px">${b.d===nowL().slice(0,10)?'Hoje':b.d.slice(8)+'/'+b.d.slice(5,7)}: ${[b.p&&'👣 '+nf(b.p)+' passos',b.s&&'😴 '+Math.floor(b.s/60)+'h'+pad(b.s%60),b.r&&'❤️ '+b.r+' bpm em repouso'].filter(Boolean).join(' · ')}<br>Passos não somam calorias: o dia a dia já está na sua conta.</div>`:''}
+ ${pd.map((x,i)=>`<div class="opt"><b>${esc(x.nome||'Treino')}</b><span class="mut">${x.m} min · ${fmtD(x.t)}. Não sei qual atividade é.</span><div class="row"><button class="s" onclick="wPd(${i})">Completar</button><button class="s" onclick="wIg(${i})">Ignorar</button></div></div>`).join('')}
+ <div class="mut" id="wsy" style="margin-top:8px">${w.er?'⚠️ '+w.er:w.at?'Última busca: '+new Date(w.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):''}</div><button class="s" onclick="wSync(1)">🔄 Buscar agora</button><a href="#" class="mut" onclick="wOff();return false" style="display:block;text-align:center;margin-top:10px">Desconectar</a>`:
+ `<div class="mut" style="margin-top:8px">Os treinos do relógio chegam sozinhos ao abrir o NutriDia. O caminho é: HUAWEI Health → <b>Intervals.icu</b> (site grátis) → NutriDia.<br><br>1) Crie uma conta em <a href="https://intervals.icu" target="_blank">intervals.icu</a>.<br>2) Lá, abra <b>Settings</b>, ache <b>HUAWEI Health</b> em Connections, toque em Connect e entre com sua conta Huawei.<br>3) No HUAWEI Health, confira se <b>Health Service Kit</b> aparece ligado nos serviços de terceiros.<br>4) De volta ao Intervals.icu, em Settings, procure a <b>API Key</b> e copie.<br>5) Cole aqui embaixo.<br><br>Seus treinos passam por esse site. A chave fica só neste iPhone.</div><label>Chave (API Key)</label><input id="wk" type="password" autocomplete="off"><button class="s" onclick="wOnn()">Conectar</button><div class="mut" id="wsy"></div>`)+wFicha()+'</details></div>'}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wSync().catch(()=>{})});
 async function addE(){const g=i=>{const e=$('#'+i);return e?e.value:''};
- const ai=+g('etp'),dur=+g('ed')||0;if(wOn){const t=g('etm')||nowL(),z=D.ex.find(e=>ms(t)<ms(e.t)+(+e.dur||0)*6e4&&ms(t)+dur*6e4>ms(e.t));if(z&&!confirm('Já existe um treino nesse horário: '+z.type+', '+(z.dur||'?')+' min, '+fmtD(z.t)+'.\n\nSalvar mesmo assim? As calorias vão contar duas vezes.'))return}
+ const ai=+g('etp'),dur=+g('ed')||0;{const t=g('etm')||nowL(),z=wOn?wDup(t,dur,D.ex):wDup(t,dur,D.ex.filter(e=>e.wid),1);if(z&&!confirm('Já existe um treino nesse horário: '+z.type+', '+(z.dur||'?')+' min, '+fmtD(z.t)+(z.wid?' (veio do relógio)':'')+'.\n\nSalvar mesmo assim? As calorias vão contar duas vezes.'))return}
  let met=ai>=0?ACT[ai][1]:0;
  if(ai<0){const nm=g('et').trim();if(!nm)return alert2('Escreva o nome da atividade (ex: caminhada passeio) no campo <b>Nome</b>.');
   D.exm=D.exm||{};const key=norm(nm);met=D.exm[key]||0;
@@ -947,7 +995,7 @@ async function addE(){const g=i=>{const e=$('#'+i);return e?e.value:''};
    if(b){b.disabled=false;b.textContent='Salvar atividade'}
    if(!met)return alert2('A IA não respondeu agora (limite ou sem internet). Tente de novo em instantes ou escolha uma atividade parecida da lista.')}}
  const burn=Math.round(burnOf(met,P().w||70,dur));
- D.ex.push({id0:id(),burn,met,an:ai>=0?ACT[ai][0]:'IA',t:g('etm')||nowL(),type:g('et')||(ai>=0?ACT[ai][0]:'Atividade'),dur:g('ed'),gb:g('egb'),ib:g('eib'),fb:g('efb'),cb:g('ecb'),gd:g('egd'),id:g('eid'),fd:g('efd'),cd:g('ecd'),drop:g('edr'),ga:g('ega'),ia:g('eia'),fa:g('efa'),ca:g('eca'),n:g('en')});
+ D.ex.push({id0:id(),burn,met,an:ai>=0?ACT[ai][0]:'IA',t:g('etm')||nowL(),type:g('et')||(ai>=0?ACT[ai][0]:'Atividade'),dur:g('ed'),gb:g('egb'),ib:g('eib'),fb:g('efb'),cb:g('ecb'),gd:g('egd'),id:g('eid'),fd:g('efd'),cd:g('ecd'),drop:g('edr'),ga:g('ega'),ia:g('eia'),fa:g('efa'),ca:g('eca'),n:g('en'),...(wId?{wid:wId}:{})});if(wId){const w=wCf();w.pd=(w.pd||[]).filter(x=>x.id!==wId);wId=''}
  updSum();save();let m='';if(g('edr')==='hipo'||+g('ega')&&+g('ega')<70)m='Houve baixa: da próxima vez considere comer carboidrato antes ou reduzir a insulina (converse com seu médico).';
  wOn=false;bEv(bEsp(D.ex[D.ex.length-1]));
  go('hoje');if(burn)alert2('Gasto líquido estimado do treino: <b>'+burn+' kcal</b>'+(pmode()==='reg'?' (somado ao seu limite de hoje)':''));if(m)alert2(m)}
@@ -996,5 +1044,5 @@ const fixTot=m=>['kcal','carb','prot','fat','fib'].forEach(k=>m[k]=m.items.reduc
   Object.assign(f,{k:r.k,c:r.c,p:r.p,f:r.f,fb:r.fb,s:r.src});
   D.meals.forEach(m=>{let ch=0;m.items.forEach(i=>{if(i.f!==nm)return;const g=String(i.m).match(/^(\d+(?:[.,]\d+)?) g\b/)||String(i.m).match(/~(\d+) g/),gr=g?parseFloat(g[1].replace(',','.')):0;if(!gr||Math.abs(i.kcal-o[1]*gr/100)>Math.max(3,.05*i.kcal))return;
    Object.assign(i,{kcal:r.k*gr/100,carb:r.c*gr/100,...mac(r,gr),m:String(i.m).replace(/ · TACO: .*/,' · '+r.src)});ch=1});if(ch)fixTot(m)})});save()})();
-D.vd=null;purge();applyCalib();updSum();save();render();sched();try{navigator.storage.persist().catch(()=>{})}catch(e){}setTimeout(()=>repairMac().catch(()=>{}),1500);if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+D.vd=null;purge();applyCalib();updSum();save();render();sched();try{navigator.storage.persist().catch(()=>{})}catch(e){}setTimeout(()=>{repairMac().catch(()=>{});wSync().catch(()=>{})},1500);if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
